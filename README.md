@@ -1,7 +1,46 @@
 # ruoyi
 
-RuoYi管理后台（ruoyi-*系列 + ecat-adapter-ruoyi）
-当前版本: 1.0.1
+ECAT-WEB 管理后台库件（基于 RuoYi 3.8.9）
+当前版本: 4.1.0
+
+## 仓库形态：单一库件
+
+本仓自 4.1.0 起不再是多模块聚合工程：原 ruoyi-admin / ruoyi-common / ruoyi-system /
+ruoyi-framework / ruoyi-quartz / ruoyi-generator + ecat-adapter-ruoyi 七个嵌套模块已合并为
+**一个 Maven 工程、一个库 jar** `com.ecat:ruoyi`（packaging=jar，不带 spring-boot repackage，
+启动类 `RuoYiApplication` 只是普通类）。包名一律未改，全部源码在仓根 `src/main/java` 一棵树；
+前端工程 `ruoyi-ui-v3` 仍是独立 Node 工程，其 dist 由 Maven 构建期拷入库 jar 的 `static/`。
+
+为什么合并：云端构建按 Maven 模块逐个落库、公仓按 `{artifactId}-{version}.jar` 单件寻址，
+嵌套模块形态下 7 份版本要人工锁步发车；单库后版本只有一个，消费方依赖声明也从多行收成一行。
+
+## 消费方式
+
+本仓是**纯库**，不自建可执行 fat jar。两类消费方：
+
+- 集成仓（env-* 等）：以 `provided` 引用——编译期可见，运行期类来自 RuoYi 运行载荷，不打进自身产物。
+
+  ```xml
+  <dependency>
+    <groupId>com.ecat</groupId>
+    <artifactId>ruoyi</artifactId>
+    <version>4.1.0</version>
+    <scope>provided</scope>
+  </dependency>
+  ```
+
+- 设备面：桥接仓 **ecat-core-ruoyi** 构建期把 `com.ecat:ruoyi` 及其依赖闭包拉进载荷分发，
+  运行期解压加载并反射拉起 `RuoYiApplication`。桥接仓按约定不得在本仓 jar 之外再经
+  `<dependency>` 引入 ruoyi 类（类分裂红线）。
+
+ECAT 与 ruoyi 之间的桥接组件（`com.ecat.adapter.ruoyi.*`，随本 jar 发布）说明见 `docs/ecat-adapter-ruoyi.md`。
+
+## 版本说明
+
+- 4.1.0 = 合并后首个版本，此后本仓只发 `com.ecat:ruoyi` 一个坐标。
+- 旧坐标 `ruoyi-admin` / `ruoyi-common` / `ruoyi-system` / `ruoyi-framework` /
+  `ruoyi-quartz` / `ruoyi-generator`（`com.ecat` 组）与 `com.ecat.adapter:ecat-adapter-ruoyi`
+  **停在 4.0.0 不再发版**：公仓既有件保留给历史消费者，新代码一律引用 `com.ecat:ruoyi`。
 
 ## 协议声明
 1. 核心依赖：本插件基于 **ECAT Core**（Apache License 2.0）开发，Core 项目地址：https://github.com/ecat-project/ecat-core。

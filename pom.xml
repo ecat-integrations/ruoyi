@@ -3,14 +3,13 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ecat</groupId>
   <artifactId>ruoyi</artifactId>
-  <version>4.0.0</version>
+  <version>4.1.0</version>
   <name>ruoyi</name>
   <url>http://www.ruoyi.vip</url>
-  <description>基于ruoyi的ECAT-WEB管理系统，ruoyi版本3.8.9</description>
-  <packaging>pom</packaging>
+  <description>ECAT-WEB 管理系统库件：原 7 模块合并为单一库 jar（ruoyi 版本 3.8.9）</description>
+  <packaging>jar</packaging>
   <properties>
     <ruoyi.version>3.8.9</ruoyi.version>
-    <ecat.ruoyi.version>4.0.0</ecat.ruoyi.version>
     <ecat.core.version>4.0.0</ecat.core.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -28,8 +27,6 @@
     <poi.version>4.1.2</poi.version>
     <velocity.version>2.3</velocity.version>
     <jwt.version>0.9.1</jwt.version>
-    <!-- ecat-adapter-ruoyi version -->
-    <ecat.adapter.version>4.0.0</ecat.adapter.version>
     <!-- override dependency version -->
     <tomcat.version>9.0.96</tomcat.version>
     <logback.version>1.2.13</logback.version>
@@ -41,6 +38,11 @@
          引用本属性,须随门禁块自 ecat-project 4.0.0 一并拷贝在位 -->
     <!-- 机制整备窗(2026-10-08 用户裁决暂停):与 ecat-project 总闸保持同态。
          ruoyi 无 parent 自治,不能继承该总闸;漏同步会使从零构建在缺失 4.0.0 前基线时红。 -->
+    <!-- 新坐标首版无基线(2026-12-02 单模块合并实测):com.ecat:ruoyi 坐标在 4.1.0 之前无 jar
+         基线(m2 仅 pom 件,公仓从未发布该坐标 jar;CLI -Decat.japicmp.skip=false 探针实测
+         基线解析 fail-closed 红)。4.1.0 发版后下一版本起门可真跑;此窗与机制整备窗叠加,
+         各自解除须分别登记。原 ruoyi-admin 因 fat jar 的模块级显式 skip 块已随合并不复存在,
+         skip 唯一来源=本属性。 -->
     <ecat.japicmp.skip>true</ecat.japicmp.skip>
   </properties>
   <!-- 依赖声明 -->
@@ -183,42 +185,8 @@
         <artifactId>kaptcha</artifactId>
         <version>${kaptcha.version}</version>
       </dependency>
-      <!-- 定时任务-->
-      <dependency>
-        <groupId>com.ecat</groupId>
-        <artifactId>ruoyi-quartz</artifactId>
-        <version>${ecat.ruoyi.version}</version>
-      </dependency>
-      <!-- 代码生成-->
-      <dependency>
-        <groupId>com.ecat</groupId>
-        <artifactId>ruoyi-generator</artifactId>
-        <version>${ecat.ruoyi.version}</version>
-      </dependency>
-      <!-- 核心模块-->
-      <dependency>
-        <groupId>com.ecat</groupId>
-        <artifactId>ruoyi-framework</artifactId>
-        <version>${ecat.ruoyi.version}</version>
-      </dependency>
-      <!-- 系统模块-->
-      <dependency>
-        <groupId>com.ecat</groupId>
-        <artifactId>ruoyi-system</artifactId>
-        <version>${ecat.ruoyi.version}</version>
-      </dependency>
-      <!-- 通用工具-->
-      <dependency>
-        <groupId>com.ecat</groupId>
-        <artifactId>ruoyi-common</artifactId>
-        <version>${ecat.ruoyi.version}</version>
-      </dependency>
-      <!-- ecat-adapter-ruoyi -->
-      <dependency>
-        <groupId>com.ecat.adapter</groupId>
-        <artifactId>ecat-adapter-ruoyi</artifactId>
-        <version>${ecat.adapter.version}</version>
-      </dependency>
+      <!-- 全模块合并后 ruoyi-* / ecat-adapter-ruoyi 相互依赖条目已删：现在是同一个 jar，
+           自引用既无意义也会造成自我依赖环 -->
       <dependency>
         <groupId>com.ecat</groupId>
         <artifactId>ecat-core</artifactId>
@@ -232,15 +200,235 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
-  <modules>
-    <module>ruoyi-admin</module>
-    <module>ruoyi-framework</module>
-    <module>ruoyi-system</module>
-    <module>ruoyi-quartz</module>
-    <module>ruoyi-generator</module>
-    <module>ruoyi-common</module>
-    <module>ecat-adapter-ruoyi</module>
-  </modules>
+  <!-- 全模块（admin/common/system/framework/quartz/generator + ecat-adapter-ruoyi）合并后的
+       单一依赖集：各模块 pom 依赖并集去重，模块间相互依赖条目删除，第三方依赖除 postgresql
+       与 ecat-core（两模块原 scope 冲突，见各自注释）外一律保留原 scope。
+       本工程是纯库：spring-boot repackage 已随之移除，启动类 RuoYiApplication 只是普通类，
+       设备面载荷由桥接仓组装。 -->
+  <dependencies>
+    <!-- ===== Spring 栈（原 ruoyi-common / ruoyi-framework） ===== -->
+    <!-- SpringBoot Web容器 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <!-- SpringBoot 拦截器 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-aop</artifactId>
+    </dependency>
+    <!-- spring security 安全认证 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <!-- 自定义验证注解 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <!-- redis 缓存操作 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+    <!-- Spring框架基本的核心工具 -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-context-support</artifactId>
+    </dependency>
+    <!-- SpringWeb模块 -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-web</artifactId>
+    </dependency>
+    <!-- spring-boot-devtools：仅开发期热载生效；optional 表示依赖不会传递 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-devtools</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <!-- ===== 三方工具（原 ruoyi-common / framework / generator / admin） ===== -->
+    <!-- pagehelper 分页插件 -->
+    <dependency>
+      <groupId>com.github.pagehelper</groupId>
+      <artifactId>pagehelper-spring-boot-starter</artifactId>
+    </dependency>
+    <!-- 阿里数据库连接池（framework 与 generator 双声明，并集去重） -->
+    <dependency>
+      <groupId>com.alibaba</groupId>
+      <artifactId>druid-spring-boot-starter</artifactId>
+    </dependency>
+    <!--常用工具类 -->
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-lang3</artifactId>
+    </dependency>
+    <!-- JSON工具类 -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- 阿里JSON解析器 -->
+    <dependency>
+      <groupId>com.alibaba.fastjson2</groupId>
+      <artifactId>fastjson2</artifactId>
+    </dependency>
+    <!-- io常用工具类 -->
+    <dependency>
+      <groupId>commons-io</groupId>
+      <artifactId>commons-io</artifactId>
+    </dependency>
+    <!-- excel工具 -->
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+    </dependency>
+    <!-- yml解析器 -->
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+    </dependency>
+    <!-- Token生成与解析-->
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt</artifactId>
+    </dependency>
+    <!-- Jaxb -->
+    <dependency>
+      <groupId>javax.xml.bind</groupId>
+      <artifactId>jaxb-api</artifactId>
+    </dependency>
+    <!-- pool 对象池 -->
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-pool2</artifactId>
+    </dependency>
+    <!-- 解析客户端操作系统、浏览器等 -->
+    <dependency>
+      <groupId>eu.bitwalker</groupId>
+      <artifactId>UserAgentUtils</artifactId>
+    </dependency>
+    <!-- servlet包 -->
+    <dependency>
+      <groupId>javax.servlet</groupId>
+      <artifactId>javax.servlet-api</artifactId>
+    </dependency>
+    <!-- 验证码；排除 kaptcha 捆绑的旧 servlet-api -->
+    <dependency>
+      <groupId>pro.fessional</groupId>
+      <artifactId>kaptcha</artifactId>
+      <exclusions>
+        <exclusion>
+          <artifactId>servlet-api</artifactId>
+          <groupId>javax.servlet</groupId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- 获取系统信息 -->
+    <dependency>
+      <groupId>com.github.oshi</groupId>
+      <artifactId>oshi-core</artifactId>
+    </dependency>
+    <!-- hutool-all（framework 与 adapter 双声明同版本，并集去重） -->
+    <dependency>
+      <groupId>cn.hutool</groupId>
+      <artifactId>hutool-all</artifactId>
+      <version>5.8.18</version>
+    </dependency>
+    <!-- 定时任务 -->
+    <dependency>
+      <groupId>org.quartz-scheduler</groupId>
+      <artifactId>quartz</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>com.mchange</groupId>
+          <artifactId>c3p0</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- velocity代码生成使用模板 -->
+    <dependency>
+      <groupId>org.apache.velocity</groupId>
+      <artifactId>velocity-engine-core</artifactId>
+    </dependency>
+    <!-- swagger3-->
+    <dependency>
+      <groupId>io.springfox</groupId>
+      <artifactId>springfox-boot-starter</artifactId>
+      <!-- 排除必须写在声明处而不只在 dependencyManagement:管理段对消费方不可见(不传递),消费方解析本库
+           传递闭包时 springfox 树的 swagger-annotations/swagger-models 1.5.20 与本库直申的 1.6.2 发散,
+           enforcer 收敛门红(12-03 消费方切换实测 zkteco)。排除后两者唯一路径=下方直申的 1.6.2,
+           与原 mediation 赢家同版本,零行为变化。 -->
+      <exclusions>
+        <exclusion>
+          <groupId>io.swagger</groupId>
+          <artifactId>swagger-models</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>io.swagger</groupId>
+          <artifactId>swagger-annotations</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- 防止进入swagger页面报类型转换错误，排除3.0.0中的引用，手动增加1.6.2版本 -->
+    <dependency>
+      <groupId>io.swagger</groupId>
+      <artifactId>swagger-models</artifactId>
+      <version>1.6.2</version>
+    </dependency>
+    <!-- .env -->
+    <dependency>
+      <groupId>io.github.cdimascio</groupId>
+      <artifactId>dotenv-java</artifactId>
+      <version>2.3.2</version>
+    </dependency>
+    <!-- commons-cli -->
+    <dependency>
+      <groupId>commons-cli</groupId>
+      <artifactId>commons-cli</artifactId>
+      <version>1.5.0</version>
+    </dependency>
+    <!-- lombok 注解处理器（原 adapter compile 引入，保留原 scope） -->
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>1.18.26</version>
+    </dependency>
+    <!-- ecat-core：合并前 quartz 以 compile 引入（fat jar 闭包由此携带 core 进 BOOT-INF/lib）、
+         adapter 以 provided 引入。单一 scope 取 compile：载荷闭包与原 fat jar 一致（core 随库
+         分发，桥接 transitive 拉取时进载荷 lib/），消费方以 provided 引用本库时按 Maven 传递
+         规则降为 provided，不进其打包物 -->
+    <dependency>
+      <groupId>com.ecat</groupId>
+      <artifactId>ecat-core</artifactId>
+    </dependency>
+    <!-- postgresql 驱动：合并前 admin=runtime（驱动进 fat jar 载荷）、system/quartz=test
+         （测试编译期引用 PSQLException/PSQLState）。两类需求并存：runtime 对测试编译不可见、
+         test 会让载荷丢驱动，故取唯一同时覆盖两类 classpath 的 compile -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+    </dependency>
+    <!-- ===== 测试（原 admin/system/quartz/adapter 测试依赖并集去重） ===== -->
+    <!-- 启动守护测试依赖：JUnit4 版本随 dependencyManagement 管理。flyway-core 仅测试面模拟
+         「flyway 类可见」形态（生产运行时该类来自 core 类加载器层），版本与 db-migration 轨对齐；
+         测试复现 BadSqlGrammarException 包 PSQLException 形态所需的 spring-jdbc/postgresql：
+         spring-jdbc 不在此直申——直申会在 mediation 中赢掉 starter-jdbc 的 compile 传递边、
+         断掉主代码 DynamicDataSource 的编译类路径（原工程仅 system/quartz 模块级直申、framework
+         靠传递，合并后须维持后者）；postgresql 则必须直申（见上） -->
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+      <version>9.22.3</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
   <build>
     <plugins>
       <plugin>
@@ -296,6 +484,110 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <!-- 前端构建期自建(G2 形态):npm ci+build:prod 现产 dist,永不入库。
+           版本依据=1.15.4 为最后支持 Java 8 的插件线(2.0.x 实测要求 Java 17),
+           Node v22.22.0 LTS,双镜像 npmmirror;云端容器 glibc>=2.28 待上云首跑验证。
+           workingDirectory 锚定 ruoyi-ui-v3(仓根零耦合独立前端仓,无 buildtools 依赖;
+           pom 已从模块层上移仓根,原 ../ruoyi-ui-v3 相对路径随之改本目录)。 -->
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>1.15.4</version>
+        <configuration>
+          <installDirectory>${project.build.directory}</installDirectory>
+          <workingDirectory>${project.basedir}/ruoyi-ui-v3</workingDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>install-node-and-npm</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>install-node-and-npm</goal>
+            </goals>
+            <configuration>
+              <nodeVersion>v22.22.0</nodeVersion>
+              <nodeDownloadRoot>https://npmmirror.com/mirrors/node/</nodeDownloadRoot>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>ci --registry=https://registry.npmmirror.com</arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-build-prod</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run build:prod</arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- dist 拷入静态资源(映射剥一层 static,保证 URL 与 index.html 引用一致;
+           *.gz 为 vite 压缩副产物,Spring Boot 不消费不拷入)。声明序在前端插件之后=
+           同绑 generate-resources 按 POM 声明序执行(先现产 dist 再拷贝,温环境防静默拷旧)。 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+        <executions>
+          <execution>
+            <id>copy-ui-dist</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/ruoyi-ui-v3/dist</directory>
+                  <includes>
+                    <include>*.html</include>
+                    <include>*.ico</include>
+                  </includes>
+                  <excludes>
+                    <exclude>*.gz</exclude>
+                  </excludes>
+                </resource>
+                <resource>
+                  <directory>${project.basedir}/ruoyi-ui-v3/dist/static</directory>
+                  <excludes>
+                    <exclude>**/*.gz</exclude>
+                  </excludes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- clean 保留 target/node：frontend-maven-plugin 解压的 Node（约 138MB）不随 clean 删除，
+           插件检测到已装即跳过（不到 1 秒），省掉每次 clean 后 12–15 秒的重复解压；手删 target 则重下。
+           本块沿自 ruoyi-admin 的 perf/keep-node-on-clean 分支，随该模块并仓上移到仓根 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>3.2.0</version>
+        <configuration>
+          <excludeDefaultDirectories>true</excludeDefaultDirectories>
+          <filesets>
+            <fileset>
+              <directory>${project.build.directory}</directory>
+              <excludes>
+                <exclude>node/**</exclude>
+              </excludes>
+            </fileset>
+          </filesets>
+        </configuration>
       </plugin>
       <!-- japicmp API 兼容门禁(参数族与 ecat-project 4.0.0 实装同源逐字拷贝):
            任何仓 API 表面变化必须与版本号互相执法——MAJOR 级破坏必须升 major、MINOR 级必须升 minor,否则构建红。

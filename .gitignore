@@ -1,0 +1,22 @@
+# 仓级忽略：原 7 个模块各自的 .gitignore 随单模块化合并到此（2026-12）。
+# 注意：不得忽略 package.json / package-lock.json —— ruoyi-ui-v3 的 lock 必须跟踪入 git（构建可复现）。
+target/
+build/*
+/build/
+*.log
+logs/
+# logback 在仓根运行测试时生成的应用日志目录
+EcatSmartStationManagementPlatform/
+node_modules/
+dist/
+upload/
+ruoyi-ui-test/
+rebel.xml
+ecat-core-annotation
+.idea/
+.vscode/
+.springBeans
+.DS_Store
+nbproject/private/
+nbdist/
+nbbuild/
