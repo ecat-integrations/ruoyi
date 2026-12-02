@@ -1,5 +1,5 @@
 <template>
-  <div :class="['container', { 'station-preview-mode': displayMode === 'station-preview' }]" ref="container" id="container">
+  <div :class="['container', { 'station-preview-mode': displayMode === 'station-preview', 'adm-monitor-mode': displayMode === 'adm-monitor' }]" ref="container" id="container">
     <!-- 大屏首页内容 -->
     <div
       v-if="displayMode === 'dashboard'"
@@ -569,12 +569,20 @@
       <DeviceListComponent 
         @return-to-dashboard="handleReturnToDashboard"
         @switch-to-station-preview="handleSwitchToStationPreview"
+        @switch-to-adm-monitor="handleSwitchToAdmMonitor"
         @update-device-data="handleDeviceDataUpdate"
         :device-data="deviceData"
         :display-mode="displayMode"
       />
     </div>
     
+    <!-- 数采监控首页（iframe 嵌入 env-air-device-manager 的 monitor_home_full） -->
+    <div v-else-if="displayMode === 'adm-monitor'" class="adm-monitor-content">
+      <AdmMonitorComponent
+        @return-to-list="handleReturnToList"
+      />
+    </div>
+
     <!-- 全域控制视图页面内容 -->
     <div v-else-if="displayMode === 'station-preview'" class="station-preview-content">
       <StationPreviewComponent 
@@ -593,6 +601,7 @@ import { ElMessage } from 'element-plus';
 import { recordPageVisit, getHomepageDisplayMode, saveHomepageDisplayMode } from '@/utils/pageState';
 import DeviceListComponent from './index_list.vue';
 import StationPreviewComponent from './station_preview.vue';
+import AdmMonitorComponent from './adm_monitor.vue';
 import { initStatusMapper } from '@/views/index/list/utils/statusMapper'
 import {
   MATERIAL_DISABLED_TIP,
@@ -602,6 +611,14 @@ import {
   notifyMaterialDisabledOnce
 } from '@/views/index/utils/materialAvailability'
 import { loadDashboardAqUnit, saveDashboardAqUnit } from '@/views/index/dashboardAqUnit'
+
+/** 首页显示模式的展示名（恢复上次模式时打日志用） */
+const HOME_MODE_LABELS = {
+  dashboard: '大屏',
+  'device-list': '设备列表',
+  'station-preview': '全域控制视图',
+  'adm-monitor': '数采监控首页'
+}
 
 /** 与物资卡片页 readLiveAttrValue(GAS_PRESSURE_REMAINING) 同一测点，单位 kPa */
 const GAS_LIVE_PRESSURE_ID = {
@@ -653,11 +670,13 @@ export default {
   name: "viewSet",
   components: {
     DeviceListComponent,
-    StationPreviewComponent
+    StationPreviewComponent,
+    AdmMonitorComponent
   },
   data() {
     return {
-      // 首页显示模式：'device-list'=设备列表模式，'dashboard'=大屏模式，'station-preview'=全域控制视图模式
+      // 首页显示模式：'device-list'=设备列表模式，'dashboard'=大屏模式，'station-preview'=全域控制视图模式，
+      // 'adm-monitor'=数采监控首页模式（iframe 嵌入 env-air-device-manager 的 monitor_home_full）
       displayMode: 'dashboard',
       aqUnitMode: loadDashboardAqUnit(),
       // 设备数据 - 用于设备管理模式
@@ -1570,9 +1589,9 @@ export default {
     
     // 恢复上次的首页显示模式
     const savedMode = getHomepageDisplayMode();
-    if (savedMode === 'dashboard' || savedMode === 'station-preview') {
+    if (savedMode === 'dashboard' || savedMode === 'station-preview' || savedMode === 'adm-monitor') {
       this.displayMode = savedMode;
-      console.log('恢复' + (savedMode === 'dashboard' ? '大屏' : '全域控制视图') + '模式');
+      console.log('恢复' + (HOME_MODE_LABELS[savedMode] || savedMode) + '模式');
     } else {
       this.displayMode = 'device-list';
       console.log('恢复设备列表模式');
@@ -2166,6 +2185,10 @@ export default {
     handleSwitchToStationPreview() {
       this.switchToMode('station-preview', '全域控制视图模式');
     },
+
+    handleSwitchToAdmMonitor() {
+      this.switchToMode('adm-monitor', '数采监控首页模式');
+    },
     
     // 通用模式切换方法
     switchToMode(mode, modeName) {
@@ -2474,7 +2497,8 @@ export default {
   }
 }
 
-.container.station-preview-mode {
+.container.station-preview-mode,
+.container.adm-monitor-mode {
   width: 100%;
   /* 填满 app-main 内容区，避免父级页面出现滚动条 */
   height: calc(100vh - 84px);
@@ -2483,8 +2507,9 @@ export default {
   overflow: hidden;
 }
 
-/* 全域控制视图模式 - 占满全屏 */
-.station-preview-content {
+/* 全域控制视图 / 数采监控首页模式 - 占满全屏 */
+.station-preview-content,
+.adm-monitor-content {
   width: 100%;
   height: 100%;
   margin: 0;
