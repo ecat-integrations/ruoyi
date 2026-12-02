@@ -4,6 +4,7 @@
       :device-data="deviceData"
       @return-to-dashboard="handleReturnToDashboard"
       @switch-to-station-preview="handleSwitchToStationPreview"
+      @switch-to-adm-monitor="handleSwitchToAdmMonitor"
     />
   </div>
 </template>
@@ -30,7 +31,7 @@ const props = defineProps({
 })
 
 // 定义emits
-const emit = defineEmits(['return-to-dashboard', 'switch-to-station-preview', 'update-device-data'])
+const emit = defineEmits(['return-to-dashboard', 'switch-to-station-preview', 'switch-to-adm-monitor', 'update-device-data'])
 
 const { proxy } = getCurrentInstance()
 
@@ -65,6 +66,18 @@ const handleSwitchToStationPreview = () => {
   })
   // 通过emit通知父组件切换到全域控制视图模式
   emit('switch-to-station-preview')
+}
+
+// 处理切换到数采监控首页（env-air-device-manager 的 monitor_home_full 嵌入式路由）
+const handleSwitchToAdmMonitor = () => {
+  // 记录页面访问状态
+  recordPageVisit('/index', {
+    timestamp: Date.now(),
+    action: 'switch_to_adm_monitor',
+    userAgent: navigator.userAgent
+  })
+  // 通过emit通知父组件切换到数采监控首页模式
+  emit('switch-to-adm-monitor')
 }
 
 // 生命周期

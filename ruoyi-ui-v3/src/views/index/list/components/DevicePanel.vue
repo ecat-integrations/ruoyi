@@ -20,6 +20,21 @@
               <span class="mode-icon-btn__text">切换大屏</span>
             </button>
           </el-tooltip>
+          <el-tooltip content="切换到数采监控首页" placement="bottom">
+            <button
+              type="button"
+              class="mode-icon-btn mode-icon-btn--adm"
+              aria-label="切换数采"
+              @click="$emit('switch-to-adm-monitor')"
+            >
+              <!-- 数采监控 -->
+              <svg class="mode-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3.2" y="4.6" width="17.6" height="14.8" rx="2.2" stroke="currentColor" stroke-width="1.5" />
+                <path d="M6.2 14.6l3-3.8 2.6 2.4 2.2-3.1 3.6 4.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="mode-icon-btn__text">切换数采</span>
+            </button>
+          </el-tooltip>
           <el-tooltip content="切换到全域智控" placement="bottom">
             <button
               type="button"
@@ -187,7 +202,7 @@ const props = defineProps({
   }
 })
 
-defineEmits(['return-to-dashboard', 'switch-to-station-preview'])
+defineEmits(['return-to-dashboard', 'switch-to-station-preview', 'switch-to-adm-monitor'])
 
 const appStore = useAppStore()
 const { applyCachedOrder, handleDragEnd: saveDragEnd, moveDeviceToFirst } = useDeviceCardDragSort()
@@ -581,6 +596,31 @@ function handleManualTagSuccess(data) {
 
 .mode-icon-btn--dashboard:active {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* 数采监控入口：青绿渐变，与左侧深色大屏、右侧浅色全域智控区分 */
+.mode-icon-btn--adm {
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.42);
+  background:
+    linear-gradient(180deg, rgba(236, 253, 245, 1) 0%, rgba(209, 250, 229, 1) 100%);
+  box-shadow:
+    0 1px 2px rgba(16, 185, 129, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.mode-icon-btn--adm:hover {
+  color: #065f46;
+  border-color: rgba(16, 185, 129, 0.68);
+  background:
+    linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
+  box-shadow:
+    0 4px 12px rgba(16, 185, 129, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.mode-icon-btn--adm:active {
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.2);
 }
 
 .mode-icon {
