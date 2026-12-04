@@ -54,9 +54,6 @@
     </div>
 
     <div class="device-footer">
-      <div class="device-model">
-        <span class="label">型号:</span> {{ device.deviceModel }}
-      </div>
       <div class="device-type-indicator" :class="deviceTypeClass">
         <el-icon v-if="device.deviceType === 'physical'" size="16"><Monitor /></el-icon>
         <el-icon v-else-if="device.deviceType === 'logical'" size="16"><Connection /></el-icon>
@@ -431,14 +428,8 @@ const deviceTypeText = computed(() => {
   margin-top: auto;
   border-radius: 0 0 8px 8px;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-}
-
-.label {
-  font-weight: 700;
-  color: #409eff;
-  margin-right: 6px;
 }
 
 /* 设备类型指示器（footer 右侧） */
