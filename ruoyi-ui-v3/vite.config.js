@@ -7,10 +7,9 @@ const baseUrl = 'http://localhost:8080' // 后端接口
 
 /**
  * 解析界面头部展示的版本号，优先级：
- *   1. 环境变量 VITE_APP_VERSION（可在 .env.* 或命令行临时覆盖）
- *   2. 核心版本 ecat.core.version（自动读取上级 pom.xml，升级核心后前端无需改动）
- *   3. package.json 的 version（兜底）
- * 常规情况下只需在 pom.xml 中维护 ecat.core.version 即可。
+ *   1. 环境变量 VITE_APP_VERSION（正式包由 release-pack 通过 .env.production.local 注入 BASELINE_ID）
+ *   2. 核心版本 ecat.core.version（手动构建/本地开发兜底）
+ *   3. package.json 的 version（最后兜底）
  */
 function resolveAppVersion(env) {
   const fromEnv = env.VITE_APP_VERSION && env.VITE_APP_VERSION.trim()
@@ -31,15 +30,47 @@ function resolveAppVersion(env) {
   return ''
 }
 
+/**
+ * 登录预填凭据：优先取打包进程的环境变量，其次取 .env.*。
+ */
+function resolveLoginPrefill(env) {
+  const envUsername =
+    process.env.ECAT_USERNAME ||
+    process.env.ECAT_LOGIN_DEFAULT_USERNAME ||
+    process.env.VITE_LOGIN_DEFAULT_USERNAME ||
+    ''
+  const envPassword =
+    process.env.ECAT_PASSWORD ||
+    process.env.ECAT_LOGIN_DEFAULT_PASSWORD ||
+    process.env.VITE_LOGIN_DEFAULT_PASSWORD ||
+    ''
+  const username = envUsername || env.VITE_LOGIN_DEFAULT_USERNAME || ''
+  const password = envPassword || env.VITE_LOGIN_DEFAULT_PASSWORD || ''
+  let prefill = process.env.ECAT_LOGIN_PREFILL ?? process.env.VITE_LOGIN_PREFILL
+  if (prefill === undefined) {
+    // 构建环境变量提供凭据时默认开启预填；否则沿用 .env.* 的开关
+    prefill = (envUsername || envPassword) ? 'true' : env.VITE_LOGIN_PREFILL
+  }
+  return {
+    username,
+    password,
+    prefill: String(prefill === undefined ? 'false' : prefill)
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd())
   const { VITE_APP_ENV } = env
   const appVersion = resolveAppVersion(env)
+  const loginPrefill = resolveLoginPrefill(env)
   return {
-    // 注入到前端的版本号（见 src/utils/appVersion.js）
+    // 注入到前端的版本号与登录预填值（见 src/utils/appVersion.js、loginToken.js）
     define: {
-      __ECAT_APP_VERSION__: JSON.stringify(appVersion)
+      __ECAT_APP_VERSION__: JSON.stringify(appVersion),
+      __ECAT_LOGIN_DEFAULT_USERNAME__: JSON.stringify(loginPrefill.username),
+      __ECAT_LOGIN_DEFAULT_PASSWORD__: JSON.stringify(loginPrefill.password),
+      __ECAT_LOGIN_PREFILL__: JSON.stringify(loginPrefill.prefill)
     },
     // 部署生产环境和开发环境下的URL。
     // 默认情况下，vite 会假设你的应用是被部署在一个域名的根路径上

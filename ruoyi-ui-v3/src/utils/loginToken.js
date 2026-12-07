@@ -3,6 +3,20 @@
  * 格式：URL-safe Base64( offset + interleave(account,password) + checkBit )
  * 约束：账号、密码各 12 位；offset + checkBit === 10
  */
+/* global __ECAT_LOGIN_DEFAULT_USERNAME__, __ECAT_LOGIN_DEFAULT_PASSWORD__, __ECAT_LOGIN_PREFILL__ */
+// 由 vite.config.js 从构建环境变量/ .env.* 注入；静态包仍然可被读取，不能当秘密存储。
+const buildLoginUsername =
+  typeof __ECAT_LOGIN_DEFAULT_USERNAME__ !== 'undefined'
+    ? __ECAT_LOGIN_DEFAULT_USERNAME__
+    : ''
+const buildLoginPassword =
+  typeof __ECAT_LOGIN_DEFAULT_PASSWORD__ !== 'undefined'
+    ? __ECAT_LOGIN_DEFAULT_PASSWORD__
+    : ''
+const buildLoginPrefill =
+  typeof __ECAT_LOGIN_PREFILL__ !== 'undefined'
+    ? __ECAT_LOGIN_PREFILL__
+    : null
 
 function urlSafeBase64Encode(str) {
   const utf8 = unescape(encodeURIComponent(str))
@@ -111,12 +125,15 @@ export function isLoginFormEnabled() {
 
 /** 是否预填账号密码 */
 export function isLoginPrefillEnabled() {
+  if (buildLoginPrefill !== null) {
+    return String(buildLoginPrefill).toLowerCase() === 'true'
+  }
   return String(import.meta.env.VITE_LOGIN_PREFILL || 'false') === 'true'
 }
 
 export function getLoginPrefillCredentials() {
   return {
-    username: import.meta.env.VITE_LOGIN_DEFAULT_USERNAME || '',
-    password: import.meta.env.VITE_LOGIN_DEFAULT_PASSWORD || ''
+    username: buildLoginUsername || import.meta.env.VITE_LOGIN_DEFAULT_USERNAME || '',
+    password: buildLoginPassword || import.meta.env.VITE_LOGIN_DEFAULT_PASSWORD || ''
   }
 }
