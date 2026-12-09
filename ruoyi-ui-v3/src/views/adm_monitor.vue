@@ -1,26 +1,17 @@
 <template>
   <div class="adm-monitor-wrapper">
-    <div class="monitor-header">
-      <el-button
-        type="primary"
-        @click="handleReturnToList"
-        class="back-btn"
-      >
-        <el-icon><Back /></el-icon>
-        返回列表页
-      </el-button>
-      <h2 class="page-title">数采监控首页</h2>
-      <el-button
-        v-if="!unavailableReason"
-        type="primary"
-        plain
-        class="reload-btn"
-        @click="reloadFrame"
-      >
-        <el-icon style="margin-right: 4px;"><Refresh /></el-icon>
-        刷新
-      </el-button>
-    </div>
+    <!-- 浮动控制钮：仅保留左上角返回。absolute 覆盖在 iframe 之上，不占用布局高度；
+         鼠标闲置 10s 后淡出，避免长期遮挡 iframe 内页面自己的工具栏。 -->
+    <button
+      type="button"
+      class="float-btn back-btn"
+      :class="{ 'is-visible': controlsVisible }"
+      title="返回列表页"
+      aria-label="返回列表页"
+      @click="handleReturnToList"
+    >
+      <el-icon><Back /></el-icon>
+    </button>
     <div class="monitor-content">
       <!-- 数采监控首页集成不可用提示（v-if / v-else 必须紧邻，中间不能插入其他元素） -->
       <div v-if="unavailableReason" class="monitor-placeholder integration-error">
@@ -45,17 +36,22 @@
         ref="iframeRef"
         :key="iframeKey"
         :src="iframeSrc"
-        class="adm-frame"
+        :class="['adm-frame', { 'is-loaded': !frameLoading }]"
         frameborder="0"
         @load="onIframeLoad"
       ></iframe>
+      <!-- 加载遮罩：盖住 iframe 加载期白屏，onload 后 iframe 淡入 -->
+      <div v-if="!unavailableReason && frameLoading" class="frame-loading">
+        <el-icon class="frame-loading-icon" :size="28"><Loading /></el-icon>
+        <span>正在加载数采监控首页…</span>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { Back, Refresh, WarningFilled } from '@element-plus/icons-vue'
+import { Back, WarningFilled, Loading } from '@element-plus/icons-vue'
 import router from '@/router'
 import { isRouteRegistered } from '@/utils/homeRoute'
 
@@ -90,6 +86,59 @@ const ADM_ROUTE_NAME_PREFIX = 'integration-env-air-device-manager'
 
 /** iframe 刷新用 key：自增即强制重建 iframe（即使 src 不变） */
 const iframeKey = ref(0)
+/** iframe 是否仍在加载：onload 前盖遮罩并隐藏 iframe，避免白屏闪现 */
+const frameLoading = ref(true)
+
+/** 浮动控制钮（返回 / 刷新）是否可见：闲置一段时间后淡出 */
+const controlsVisible = ref(true)
+/** 闲置多久后淡出，与大屏返回按钮保持一致（10s） */
+const IDLE_HIDE_MS = 10000
+/** 视为「用户有操作」的事件，与大屏活动检测保持一致 */
+const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'click', 'scroll', 'touchstart', 'touchmove', 'keydown']
+let activityTimer = null
+let activityHandler = null
+
+/** 有操作时立即显示控制钮，并重新计时闲置淡出 */
+function resetActivityTimer() {
+  // 避免 mousemove 高频重复写入同一响应式值
+  if (!controlsVisible.value) {
+    controlsVisible.value = true
+  }
+  if (activityTimer) {
+    clearTimeout(activityTimer)
+  }
+  activityTimer = setTimeout(() => {
+    controlsVisible.value = false
+  }, IDLE_HIDE_MS)
+}
+
+/** 绑定闲置检测（进入页面时调用） */
+function setupActivityDetection() {
+  if (activityHandler) {
+    resetActivityTimer()
+    return
+  }
+  activityHandler = resetActivityTimer
+  ACTIVITY_EVENTS.forEach((event) => {
+    document.addEventListener(event, activityHandler, { passive: true })
+  })
+  resetActivityTimer()
+}
+
+/** 清理闲置检测（离开页面时调用） */
+function cleanupActivityDetection() {
+  if (activityTimer) {
+    clearTimeout(activityTimer)
+    activityTimer = null
+  }
+  if (activityHandler) {
+    ACTIVITY_EVENTS.forEach((event) => {
+      document.removeEventListener(event, activityHandler)
+    })
+    activityHandler = null
+  }
+}
+
 /** iframe 元素引用：加载完成后用于检查内部是否落到 404 页 */
 const iframeRef = ref(null)
 /**
@@ -180,6 +229,7 @@ function forceReloadPage() {
 
 /** iframe 加载完成：轮询检测内部是否落到 ruoyi 404 页（地址不存在 / 集成未加载） */
 function onIframeLoad() {
+  frameLoading.value = false
   stopIframe404Check()
   iframeCheckCount = 0
   iframeCheckTimer = setInterval(() => {
@@ -223,11 +273,7 @@ function retryLoad() {
   if (!refreshAvailability()) {
     return
   }
-  iframeKey.value++
-}
-
-/** 顶部「刷新」：仅重建 iframe，不影响不可用判定 */
-function reloadFrame() {
+  frameLoading.value = true
   iframeKey.value++
 }
 
@@ -238,15 +284,18 @@ function handleReturnToList() {
 
 onMounted(() => {
   refreshAvailability()
+  setupActivityDetection()
 })
 
 onBeforeUnmount(() => {
   stopIframe404Check()
+  cleanupActivityDetection()
 })
 </script>
 
 <style scoped>
 .adm-monitor-wrapper {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -256,35 +305,59 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.monitor-header {
-  padding: 16px 20px;
-  flex-shrink: 0;
+/* 浮动控制钮：样式对齐大屏返回按钮（34px 圆形、半透明、闲置淡出），
+   absolute 锚定在 wrapper 内，覆盖在 iframe 之上而不占用布局高度。 */
+.float-btn {
+  position: absolute;
+  top: 12px;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 16px;
-  background-color: var(--el-bg-color, #fff);
-  border-bottom: 1px solid var(--el-border-color-light, #ebeef5);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0; /* 默认透明 */
+  pointer-events: none; /* 隐藏时不拦截点击 */
+  transition: opacity 0.3s ease, background-color 0.2s ease, border-color 0.2s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.float-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 浅色 iframe 底上也要看得清：hover 加深底色而非变浅 */
+.float-btn:hover,
+.float-btn:focus-visible {
+  background: rgba(0, 0, 0, 0.55);
+  border-color: rgba(0, 229, 255, 0.65);
+  color: #fff;
+}
+
+.float-btn:focus-visible {
+  outline: 1px solid rgba(0, 229, 255, 0.65);
+  outline-offset: 2px;
 }
 
 .back-btn {
-  flex-shrink: 0;
-}
-
-.reload-btn {
-  flex-shrink: 0;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-text-color-primary, #303133);
-  transition: color 0.3s ease;
+  left: 12px;
 }
 
 .monitor-content {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -300,6 +373,40 @@ onBeforeUnmount(() => {
   min-height: 0;
   border: none;
   background: #fff;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.adm-frame.is-loaded {
+  opacity: 1;
+}
+
+/* 加载遮罩：盖住 iframe 加载期白屏 */
+.frame-loading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--el-text-color-regular, #606266);
+  background-color: var(--el-bg-color-page, #f5f7fa);
+}
+
+.frame-loading-icon {
+  animation: adm-frame-spin 1s linear infinite;
+}
+
+@keyframes adm-frame-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .monitor-placeholder {
@@ -341,15 +448,5 @@ onBeforeUnmount(() => {
   margin-top: 16px;
   display: flex;
   gap: 12px;
-}
-
-@media (max-width: 768px) {
-  .monitor-header {
-    padding: 12px 16px;
-  }
-
-  .page-title {
-    font-size: 16px;
-  }
 }
 </style>

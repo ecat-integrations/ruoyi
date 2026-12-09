@@ -620,6 +620,19 @@ const HOME_MODE_LABELS = {
   'adm-monitor': '数采监控首页'
 }
 
+/** 可直接恢复的首页模式；其余（含非法值）一律回落到设备列表 */
+const RESTORABLE_HOME_MODES = ['dashboard', 'station-preview', 'adm-monitor']
+
+/**
+ * 首帧首页模式：同步读 localStorage。
+ * 在 data() 里初始化（而非 mounted 再赋值），避免上次停在数采 / 全域视图时
+ * 打开首页先渲染一整屏大屏（重 DOM + 背景图 + 立刻起轮询）再闪切。
+ */
+function resolveInitialHomeMode() {
+  const savedMode = getHomepageDisplayMode()
+  return RESTORABLE_HOME_MODES.includes(savedMode) ? savedMode : 'device-list'
+}
+
 /** 与物资卡片页 readLiveAttrValue(GAS_PRESSURE_REMAINING) 同一测点，单位 kPa */
 const GAS_LIVE_PRESSURE_ID = {
   '1': 'logicdevice_station.standard_gas.co-gas_pressure_remaining',
@@ -677,7 +690,8 @@ export default {
     return {
       // 首页显示模式：'device-list'=设备列表模式，'dashboard'=大屏模式，'station-preview'=全域控制视图模式，
       // 'adm-monitor'=数采监控首页模式（iframe 嵌入 env-air-device-manager 的 monitor_home_full）
-      displayMode: 'dashboard',
+      // 首帧即取上次的模式，避免先渲染一屏大屏再切换造成的闪屏与无谓轮询
+      displayMode: resolveInitialHomeMode(),
       aqUnitMode: loadDashboardAqUnit(),
       // 设备数据 - 用于设备管理模式
       deviceData: [],
@@ -1587,16 +1601,9 @@ export default {
       userAgent: navigator.userAgent
     });
     
-    // 恢复上次的首页显示模式
-    const savedMode = getHomepageDisplayMode();
-    if (savedMode === 'dashboard' || savedMode === 'station-preview' || savedMode === 'adm-monitor') {
-      this.displayMode = savedMode;
-      console.log('恢复' + (HOME_MODE_LABELS[savedMode] || savedMode) + '模式');
-    } else {
-      this.displayMode = 'device-list';
-      console.log('恢复设备列表模式');
-    }
-
+    // 首页模式已在 data() 中同步恢复（resolveInitialHomeMode），此处不再二次赋值以免闪屏
+    console.log('首页模式：' + (HOME_MODE_LABELS[this.displayMode] || this.displayMode));
+    
     // 大屏活动检测 / 时钟：仅大屏模式启用
     this.syncActivityDetection();
     this.syncDashboardClock();
@@ -2190,36 +2197,19 @@ export default {
       this.switchToMode('adm-monitor', '数采监控首页模式');
     },
     
-    // 通用模式切换方法
-    switchToMode(mode, modeName) {
+    // 通用模式切换方法：直接切换，不再整页滑出 / 滑回，也不弹「正在切换到…」
+    // （整页 transform 会创建包含块，影响内部 fixed 定位的浮动按钮，且观感像页面被刷新）
+    switchToMode(mode) {
       // 记录页面访问状态
       recordPageVisit('/index', {
         timestamp: Date.now(),
         action: 'switch_to_' + mode,
         userAgent: navigator.userAgent
       });
-      
-      // 添加页面切换动画效果
-      this.$el.style.transition = 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)';
-      this.$el.style.transform = 'translateX(-100%)';
-      this.$el.style.opacity = '0.8';
-      
-      ElMessage({
-        message: '正在切换到' + modeName + '...',
-        type: 'info',
-        duration: 1000
-      });
-      
-      // 延迟切换模式，动效自然
-      setTimeout(() => {
-        this.displayMode = mode;
-        // 保存当前显示模式
-        saveHomepageDisplayMode(mode);
-        // 重置动画效果
-        this.$el.style.transition = 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)';
-        this.$el.style.transform = 'translateX(0)';
-        this.$el.style.opacity = '1';
-      }, 400);
+
+      this.displayMode = mode;
+      // 保存当前显示模式
+      saveHomepageDisplayMode(mode);
     },
     
     // 更新主题类名
