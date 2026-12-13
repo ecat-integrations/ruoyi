@@ -177,7 +177,6 @@ import {
   filterMainDevices,
   filterStationDevices
 } from '../utils/deviceDomain'
-import useAppStore from '@/store/modules/app'
 import { ElMessage } from 'element-plus'
 
 const props = defineProps({
@@ -189,7 +188,6 @@ const props = defineProps({
 
 defineEmits(['return-to-dashboard', 'switch-to-station-preview'])
 
-const appStore = useAppStore()
 const { applyCachedOrder, handleDragEnd: saveDragEnd, moveDeviceToFirst } = useDeviceCardDragSort()
 
 const orderedDevices = ref(applyCachedOrder(props.deviceData || []))
@@ -201,24 +199,16 @@ const orchestrationOpen = ref(false)
 const orchestrationPanelRef = ref(null)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
-const SIDEBAR_OPEN_WIDTH = 200
-const SIDEBAR_COLLAPSED_WIDTH = 54
 const MAIN_PEEK_GAP = 20
-
-const sidebarWidth = computed(() => {
-  if (appStore.sidebar?.hide) return 0
-  return appStore.sidebar?.opened ? SIDEBAR_OPEN_WIDTH : SIDEBAR_COLLAPSED_WIDTH
-})
 
 /**
  * 左栏开合变化
  */
 const donghuanShellStyle = computed(() => {
-  const left = Math.max(sidebarWidth.value + MAIN_PEEK_GAP, MAIN_PEEK_GAP)
   // 极窄窗口处理
   const maxLeft = Math.max(viewportWidth.value - 320, MAIN_PEEK_GAP)
   return {
-    left: `${Math.min(left, maxLeft)}px`,
+    left: `${Math.min(MAIN_PEEK_GAP, maxLeft)}px`,
     right: '0',
     width: 'auto',
     bottom: '4px'

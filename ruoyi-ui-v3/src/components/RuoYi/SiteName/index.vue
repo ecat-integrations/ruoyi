@@ -110,9 +110,8 @@ function cancel() {
 .site-name {
   display: flex;
   align-items: center;
-  align-self: stretch;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 2px;
   color: var(--navbar-text);
 }
 
@@ -122,41 +121,21 @@ function cancel() {
   align-items: center;
   gap: 8px;
   max-width: 220px;
-  padding: 4px 2px 6px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 11px;
   cursor: default;
-  transition: opacity 0.25s ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 22px;
-    right: 2px;
-    bottom: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--navbar-text) 55%, transparent) 0%,
-      color-mix(in srgb, var(--navbar-text) 28%, transparent) 55%,
-      transparent 100%
-    );
-    opacity: 0.7;
-    transition: opacity 0.25s ease, transform 0.25s ease;
-  }
+  transition: background 0.15s;
 
   &:hover {
+    background: var(--nav-hover, rgba(0, 0, 0, 0.06));
+
     .site-name-text {
       opacity: 1;
     }
 
     .site-name-mark {
-      opacity: 0.95;
-    }
-
-    &::after {
-      opacity: 0.95;
-      transform: scaleX(1.02);
-      transform-origin: left center;
+      opacity: 1;
     }
 
     .site-name-mark__pulse {
@@ -166,13 +145,12 @@ function cancel() {
 }
 
 .site-name-mark {
-  --station-stroke: #303133;
   position: relative;
   flex-shrink: 0;
   width: 16px;
   height: 16px;
   color: var(--navbar-text);
-  opacity: 0.78;
+  opacity: 0.9;
 
   &__antenna {
     position: absolute;
@@ -189,7 +167,7 @@ function cancel() {
       width: 5px;
       height: 5px;
       margin-left: -2.5px;
-      border: 1.5px solid #0ea5e9;
+      border: 1.5px solid currentColor;
       border-bottom-color: transparent;
       border-left-color: transparent;
       border-right-color: transparent;
@@ -216,7 +194,7 @@ function cancel() {
     width: 16px;
     height: 16px;
     overflow: visible;
-    color: var(--station-stroke);
+    color: currentColor;
   }
 
   /* 在线状态点恢复绿色呼吸灯 */
@@ -284,19 +262,6 @@ function cancel() {
   }
   100% {
     box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-  }
-}
-
-html.dark {
-  .site-name-mark {
-    --station-stroke: #d4d4d8;
-  }
-
-  .site-name-mark__antenna {
-    &::before,
-    &::after {
-      border-top-color: #7dd3fc;
-    }
   }
 }
 </style>

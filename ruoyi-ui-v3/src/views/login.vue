@@ -1,5 +1,6 @@
 <template>
   <div class="login">
+    <window-controls class="login__window-controls" />
     <!-- 加密令牌自动登录 -->
     <div v-if="tokenAutoLogging" class="token-loading-container">
       <div class="loading-content">
@@ -96,6 +97,7 @@ import { getCodeImg } from "@/api/login";
 import Cookies from "js-cookie";
 import { encrypt, decrypt } from "@/utils/jsencrypt";
 import useUserStore from '@/store/modules/user'
+import WindowControls from '@/layout/components/WindowControls'
 import { Loading, RefreshRight } from '@element-plus/icons-vue'
 import {
   parseAccountPwd,
@@ -307,6 +309,14 @@ if (formEnabled) {
   height: 100%;
   background-image: url("../assets/images/login-background.jpg");
   background-size: cover;
+}
+
+.login__window-controls {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  color: #606266;
 }
 .title {
   margin: 0px auto 30px auto;

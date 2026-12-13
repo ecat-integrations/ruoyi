@@ -1,13 +1,31 @@
 <template>
-  <div :class="classObj" class="app-wrapper" :style="{ '--current-color': theme }">
-    <div v-if="device === 'mobile' && sidebar.opened" class="drawer-bg" @click="handleClickOutside"/>
-    <sidebar v-if="!sidebar.hide" class="sidebar-container" />
-    <div :class="{ hasTagsView: needTagsView, sidebarHide: sidebar.hide }" class="main-container">
-      <div :class="{ 'fixed-header': fixedHeader }">
+  <div
+    class="app-wrapper"
+    :class="classObj"
+    :style="{ '--current-color': theme, '--shell-h': shellHeight + 'px', '--navbar-h': navbarHeight }"
+    :data-nav-theme="navTheme"
+    :data-icon-style="iconStyle"
+    :data-layout="navLayout"
+  >
+    <div class="main-container">
+      <div
+        ref="headerRef"
+        class="shell-header"
+        :class="{
+          'fixed-header': fixedHeader && navLayout === 'top',
+          'is-autohide': navLayout === 'side',
+          'is-revealed': headerRevealed
+        }"
+        @mouseleave="headerRevealed = false"
+      >
         <navbar @setLayout="setLayout" />
+        <sub-nav-bar v-if="navLayout === 'top'" />
         <tags-view v-if="needTagsView" />
       </div>
-      <app-main />
+      <div class="app-body">
+        <side-rail v-if="navLayout === 'side'" />
+        <app-main />
+      </div>
       <settings ref="settingRef" />
     </div>
   </div>
@@ -15,100 +33,156 @@
 
 <script setup>
 import { useWindowSize } from '@vueuse/core'
-import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
-import defaultSettings from '@/settings'
+import SubNavBar from './components/SubNavBar'
+import SideRail from './components/SideRail'
 
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
 
 const settingsStore = useSettingsStore()
 const theme = computed(() => settingsStore.theme);
-const sideTheme = computed(() => settingsStore.sideTheme);
-const sidebar = computed(() => useAppStore().sidebar);
+const navTheme = computed(() => settingsStore.navTheme);
+const iconStyle = computed(() => settingsStore.iconStyle);
+const navLayout = computed(() => settingsStore.navLayout);
 const device = computed(() => useAppStore().device);
 const needTagsView = computed(() => settingsStore.tagsView);
 const fixedHeader = computed(() => settingsStore.fixedHeader);
 
+const navbarHeight = computed(() => (navLayout.value === 'side' ? '52px' : '84px'));
+
 const classObj = computed(() => ({
-  hideSidebar: !sidebar.value.opened,
-  openSidebar: sidebar.value.opened,
-  withoutAnimation: sidebar.value.withoutAnimation,
   mobile: device.value === 'mobile'
 }))
 
-const { width, height } = useWindowSize();
+const { width } = useWindowSize();
 const WIDTH = 992; // refer to Bootstrap's responsive design
 
-watch(() => device.value, () => {
-  if (device.value === 'mobile' && sidebar.value.opened) {
-    useAppStore().closeSideBar({ withoutAnimation: false })
-  }
-})
-
 watchEffect(() => {
-  if (width.value - 1 < WIDTH) {
-    useAppStore().toggleDevice('mobile')
-    useAppStore().closeSideBar({ withoutAnimation: true })
-  } else {
-    useAppStore().toggleDevice('desktop')
-  }
+  useAppStore().toggleDevice(width.value - 1 < WIDTH ? 'mobile' : 'desktop')
 })
-
-function handleClickOutside() {
-  useAppStore().closeSideBar({ withoutAnimation: false })
-}
 
 const settingRef = ref(null);
 function setLayout() {
   settingRef.value.openSetting();
 }
+
+// 侧栏菜单布局：顶栏默认上移隐藏，鼠标移到窗口顶部时滑出
+const headerRevealed = ref(false);
+
+function handleMouseMove(event) {
+  if (event.clientY <= 8) {
+    headerRevealed.value = true;
+  }
+}
+
+// 头部高度随二级菜单/标签栏显隐变化，供内容区扣减可视高度；侧栏布局下顶栏是悬浮层，不占高度
+const headerRef = ref(null);
+const shellHeight = ref(0);
+let headerObserver;
+
+function measureShell() {
+  shellHeight.value = navLayout.value === 'side'
+    ? 0
+    : (headerRef.value ? headerRef.value.offsetHeight : 0);
+}
+
+onMounted(() => {
+  headerObserver = new ResizeObserver(measureShell);
+  if (headerRef.value) {
+    headerObserver.observe(headerRef.value);
+  }
+  measureShell();
+  window.addEventListener('mousemove', handleMouseMove);
+})
+
+onBeforeUnmount(() => {
+  if (headerObserver) {
+    headerObserver.disconnect();
+  }
+  window.removeEventListener('mousemove', handleMouseMove);
+})
+
+watch(navLayout, () => {
+  headerRevealed.value = false;
+  measureShell();
+})
 </script>
 
 <style lang="scss" scoped>
   @import "@/assets/styles/mixin.scss";
-  @import "@/assets/styles/variables.module.scss";
 
-.app-wrapper {
-  @include clearfix;
-  position: relative;
-  height: 100%;
-  width: 100%;
+  .app-wrapper {
+    @include clearfix;
+    position: relative;
+    height: 100%;
+    width: 100%;
+  }
 
-  &.mobile.openSidebar {
+  .main-container {
+    min-height: 100%;
+    position: relative;
+  }
+
+  .fixed-header {
     position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9;
+    width: 100%;
   }
-}
 
-.drawer-bg {
-  background: #000;
-  opacity: 0.3;
-  width: 100%;
-  top: 0;
-  height: 100%;
-  position: absolute;
-  z-index: 999;
-}
+  .shell-header.is-autohide {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9;
+    width: 100%;
+    transform: translateY(-100%);
+    transition: transform 0.18s ease;
+    box-shadow: 0 8px 20px rgba(8, 20, 40, 0.18);
 
-.fixed-header {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 9;
-  width: calc(100% - #{$base-sidebar-width});
-  transition: width 0.28s;
-}
+    &.is-revealed {
+      transform: translateY(0);
+    }
+  }
 
-.hideSidebar .fixed-header {
-  width: calc(100% - 54px);
-}
+  .app-body {
+    display: flex;
+    min-height: calc(100vh - var(--shell-h, 84px));
 
-.sidebarHide .fixed-header {
-  width: 100%;
-}
+    .app-main {
+      flex: 1;
+      min-width: 0;
+    }
+  }
 
-.mobile .fixed-header {
-  width: 100%;
-}
+  .fixed-header ~ .app-body {
+    padding-top: var(--shell-h, 84px);
+  }
+
+  // 侧栏布局：菜单区与数据区各自滚动，不整屏滚动
+  .app-wrapper[data-layout='side'] {
+    height: 100vh;
+    overflow: hidden;
+
+    .main-container {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-body {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+
+      .app-main {
+        min-height: 0;
+        overflow: auto;
+      }
+    }
+  }
 </style>

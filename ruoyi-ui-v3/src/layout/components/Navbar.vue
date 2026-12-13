@@ -1,18 +1,18 @@
 <template>
-  <div class="navbar">
-    <hamburger id="hamburger-container" :is-active="appStore.sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
-    <breadcrumb v-if="!settingsStore.topNav" id="breadcrumb-container" class="breadcrumb-container" />
-    <top-nav v-if="settingsStore.topNav" id="topmenu-container" class="topmenu-container" />
+  <div class="navbar" :class="{ 'is-frameless': isFrameless }">
+    <router-link to="/" class="navbar__brand">
+      <span class="navbar__logo" :style="{ '--logo-url': `url(${logo})` }"></span>
+      <div class="navbar__titles">
+        <div class="navbar__name">{{ title }}</div>
+        <div class="navbar__version">{{ appVersionLabel }}</div>
+      </div>
+    </router-link>
+
+    <module-nav v-if="navLayout === 'top'" />
 
     <div class="right-menu">
       <template v-if="appStore.device !== 'mobile'">
         <site-name id="site-name" />
-
-        <!-- <el-tooltip v-if="appVersionLabel" :content="`核心版本 ${appVersionLabel}`" effect="dark" placement="bottom"> -->
-          <div id="ecat-version" class="right-menu-item version-item">
-            <span class="version-badge">{{ appVersionLabel }}</span>
-          </div>
-        <!-- </el-tooltip> -->
 
         <header-search id="header-search" class="right-menu-item" />
 
@@ -20,32 +20,12 @@
           <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
         </el-tooltip>
 
-<!--        <el-tooltip content="文档地址" effect="dark" placement="bottom">-->
-<!--          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />-->
-<!--        </el-tooltip>-->
-<!--        -->
-<!--        <el-tooltip content="主题模式" effect="dark" placement="bottom">-->
-<!--          <div class="right-menu-item hover-effect theme-switch-wrapper" @click="toggleTheme">-->
-<!--            <svg-icon v-if="settingsStore.isDark" icon-class="sunny" />-->
-<!--            <svg-icon v-if="!settingsStore.isDark" icon-class="moon" />-->
-<!--          </div>-->
-<!--        </el-tooltip>-->
-<!--        -->
-<!--        <el-tooltip content="布局大小" effect="dark" placement="bottom">-->
-<!--          <size-select id="size-select" class="right-menu-item hover-effect" />-->
-<!--        </el-tooltip>-->
-<!--        -->
-<!--        <el-tooltip content="配置流" effect="dark" placement="bottom">-->
-<!--          <ruo-yi-config-flow id="ruoyi-config-flow" class="right-menu-item hover-effect" />-->
-<!--        </el-tooltip>-->
-
         <screenfull id="screenfull" class="right-menu-item hover-effect" />
       </template>
       <div class="avatar-container">
-        <el-dropdown @command="handleCommand" class="right-menu-item hover-effect" trigger="click">
+        <el-dropdown @command="handleCommand" trigger="click">
           <div class="avatar-wrapper">
             <img :src="userStore.avatar" class="user-avatar" />
-            <el-icon><caret-bottom /></el-icon>
           </div>
           <template #dropdown>
             <el-dropdown-menu>
@@ -63,21 +43,20 @@
         </el-dropdown>
       </div>
     </div>
+
+    <window-controls />
   </div>
 </template>
 
 <script setup>
 import { ElMessageBox } from 'element-plus'
-import Breadcrumb from '@/components/Breadcrumb'
-import TopNav from '@/components/TopNav'
-import Hamburger from '@/components/Hamburger'
+import ModuleNav from './ModuleNav'
+import WindowControls from './WindowControls'
 import Screenfull from '@/components/Screenfull'
-import SizeSelect from '@/components/SizeSelect'
 import HeaderSearch from '@/components/HeaderSearch'
 import { appVersionLabel } from '@/utils/appVersion'
+import logo from '@/assets/logo/ecat-logo.png'
 import RuoYiGit from '@/components/RuoYi/Git'
-import RuoYiDoc from '@/components/RuoYi/Doc'
-import RuoYiConfigFlow from '@/components/RuoYi/ConfigFlow'
 import SiteName from '@/components/RuoYi/SiteName'
 import useAppStore from '@/store/modules/app'
 import useUserStore from '@/store/modules/user'
@@ -87,9 +66,9 @@ const appStore = useAppStore()
 const userStore = useUserStore()
 const settingsStore = useSettingsStore()
 
-function toggleSideBar() {
-  appStore.toggleSideBar()
-}
+const navLayout = computed(() => settingsStore.navLayout)
+const isFrameless = typeof window !== 'undefined' && !!window.__ecatWindow
+const title = import.meta.env.VITE_APP_TITLE
 
 function handleCommand(command) {
   switch (command) {
@@ -121,133 +100,116 @@ const emits = defineEmits(['setLayout'])
 function setLayout() {
   emits('setLayout');
 }
-
-function toggleTheme() {
-  settingsStore.toggleTheme()
-}
 </script>
 
 <style lang='scss' scoped>
 .navbar {
-  height: 50px;
-  overflow: hidden;
-  position: relative;
-  background: var(--navbar-bg);
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--navbar-h, 84px);
+  padding: 0 16px;
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--nav-border, transparent);
+  color: var(--nav-fg);
+  --navbar-text: var(--nav-fg);
 
-  .hamburger-container {
-    line-height: 46px;
-    height: 100%;
-    float: left;
-    cursor: pointer;
-    transition: background 0.3s;
-    -webkit-tap-highlight-color: transparent;
+  // 无边框 Electron 窗口：顶栏充当标题栏，空白处可拖拽窗口（磁贴/按钮自身不拖拽）
+  &.is-frameless {
+    -webkit-app-region: drag;
 
-    &:hover {
-      background: rgba(0, 0, 0, 0.025);
+    .navbar__brand,
+    .right-menu {
+      -webkit-app-region: no-drag;
     }
   }
 
-  .breadcrumb-container {
-    float: left;
+  .navbar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    color: inherit;
   }
 
-  .topmenu-container {
-    position: absolute;
-    left: 50px;
+  .navbar__logo {
+    width: 42px;
+    height: 42px;
+    background: currentColor;
+    -webkit-mask: var(--logo-url) center / contain no-repeat;
+    mask: var(--logo-url) center / contain no-repeat;
   }
 
-  .errLog-container {
-    display: inline-block;
-    vertical-align: top;
+  .navbar__name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+
+  .navbar__version {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--nav-dim);
   }
 
   .right-menu {
-    float: right;
-    height: 100%;
-    line-height: 50px;
     display: flex;
+    align-items: center;
+    flex: none;
+    height: 100%;
+    margin-left: auto;
+    gap: 4px;
 
     &:focus {
       outline: none;
     }
 
+    // 搜索 / 源码 / 全屏统一成同尺寸的圆角图标按钮
     .right-menu-item {
-      display: inline-block;
-      padding: 0 8px;
-      height: 100%;
-      font-size: 18px;
-      color: var(--navbar-text);
-      vertical-align: text-bottom;
-
-      &.hover-effect {
-        cursor: pointer;
-        transition: background 0.3s;
-
-        &:hover {
-          background: rgba(0, 0, 0, 0.025);
-        }
-      }
-
-      &.theme-switch-wrapper {
-        display: flex;
-        align-items: center;
-
-        svg {
-          transition: transform 0.3s;
-          
-          &:hover {
-            transform: scale(1.15);
-          }
-        }
-      }
-    }
-
-    .right-menu-item.version-item {
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 11px;
+      font-size: 18px;
+      color: var(--nav-fg);
+      cursor: pointer;
+      transition: background 0.15s;
 
-      .version-badge {
-        display: inline-block;
-        height: 20px;
-        line-height: 18px;
-        padding: 0 8px;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.3px;
-        border: 1px solid currentColor;
-        border-radius: 10px;
-        opacity: 0.5;
-        user-select: none;
-        transition: opacity 0.3s ease, background 0.3s ease;
+      &:hover {
+        background: var(--nav-hover);
+      }
 
-        &:hover {
-          opacity: 0.9;
-          background: rgba(127, 127, 127, 0.12);
-        }
+      :deep(.svg-icon) {
+        width: 18px;
+        height: 18px;
+        vertical-align: 0;
       }
     }
 
     .avatar-container {
-      margin-right: 40px;
+      margin-left: 4px;
 
       .avatar-wrapper {
-        margin-top: 5px;
-        position: relative;
+        display: flex;
+        align-items: center;
+        height: 42px;
+        padding: 0 2px;
+        border-radius: 13px;
+        cursor: pointer;
+        transition: background 0.15s;
 
-        .user-avatar {
-          cursor: pointer;
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
+        &:hover {
+          background: var(--nav-hover);
         }
 
-        i {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
+        .user-avatar {
+          width: 42px;
+          height: 42px;
+          border-radius: 13px;
         }
       }
     }
