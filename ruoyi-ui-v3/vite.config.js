@@ -7,12 +7,12 @@ const baseUrl = 'http://localhost:8080' // 后端接口
 
 /**
  * 解析界面头部展示的版本号，优先级：
- *   1. 环境变量 VITE_APP_VERSION（正式包由 release-pack 通过 .env.production.local 注入 BASELINE_ID）
- *   2. 核心版本 ecat.core.version（手动构建/本地开发兜底）
+ *   1. 环境变量 VITE_APP_VERSION（正式包由 release-pack 注入 BASELINE_ID）
+ *   2. 核心版本 ecat.core.version（本地开发/手动构建兜底）
  *   3. package.json 的 version（最后兜底）
  */
 function resolveAppVersion(env) {
-  const fromEnv = env.VITE_APP_VERSION && env.VITE_APP_VERSION.trim()
+  const fromEnv = (process.env.VITE_APP_VERSION || env.VITE_APP_VERSION || '').trim()
   if (fromEnv) return fromEnv
   try {
     const pom = fs.readFileSync(path.resolve(__dirname, '../pom.xml'), 'utf-8')

@@ -30,22 +30,15 @@
         @dblclick="startEdit"
       >
         <span class="site-name-mark" aria-hidden="true">
-          <span class="site-name-mark__antenna" />
-          <svg class="site-name-mark__body" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <svg class="site-name-mark__body" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path
-              d="M3 4.6V15 H7.2 M8.8 15 H13 V8 M1.6 8 H14.4"
+              d="M10 18s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10Z"
               stroke="currentColor"
-              stroke-width="2"
+              stroke-width="1.45"
               stroke-linejoin="round"
-              stroke-linecap="butt"
+              stroke-linecap="round"
             />
-            <path
-              d="M7.2 15 V12.4 H8.8 V15"
-              stroke="currentColor"
-              stroke-width="1.15"
-              stroke-linejoin="round"
-              stroke-linecap="butt"
-            />
+            <path d="M6.8 7.6h6.4v4.8H6.8zM8.5 7.6V6.4h3v1.2M9.1 12.4v-2h1.8v2" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round" />
           </svg>
           <span class="site-name-mark__pulse" />
         </span>
@@ -120,10 +113,10 @@ function cancel() {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  max-width: 220px;
-  height: 38px;
-  padding: 0 10px;
-  border-radius: 11px;
+  max-width: 230px;
+  height: 40px;
+  padding: 0 9px;
+  border-radius: 12px;
   cursor: default;
   transition: background 0.15s;
 
@@ -146,69 +139,39 @@ function cancel() {
 
 .site-name-mark {
   position: relative;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: var(--navbar-text);
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--nav-fg, #fff);
   opacity: 0.9;
-
-  &__antenna {
-    position: absolute;
-    left: 3px;
-    top: 4.6px;
-    width: 0;
-    height: 0;
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      width: 5px;
-      height: 5px;
-      margin-left: -2.5px;
-      border: 1.5px solid currentColor;
-      border-bottom-color: transparent;
-      border-left-color: transparent;
-      border-right-color: transparent;
-      border-radius: 50%;
-      opacity: 0.75;
-    }
-
-    &::before {
-      top: -3px;
-    }
-
-    &::after {
-      top: -5px;
-      width: 8px;
-      height: 8px;
-      margin-left: -4px;
-      opacity: 0.5;
-    }
-  }
 
   &__body {
     position: absolute;
     inset: 0;
-    width: 16px;
-    height: 16px;
+    width: 21px;
+    height: 21px;
     overflow: visible;
     color: currentColor;
   }
 
-  /* 在线状态点恢复绿色呼吸灯 */
+  /* 站点在线状态 */
   &__pulse {
     position: absolute;
     right: -1px;
-    top: 5px;
-    width: 5px;
-    height: 5px;
+    top: 1px;
+    width: 6px;
+    height: 6px;
+    border: 1.5px solid var(--nav-control-bg, #2879d8);
     border-radius: 50%;
     background: #22c55e;
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.16);
     opacity: 0.8;
-    animation: site-name-pulse 2.2s ease-out infinite;
+    animation: none;
   }
 }
 
@@ -253,15 +216,4 @@ function cancel() {
   }
 }
 
-@keyframes site-name-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-  }
-}
 </style>

@@ -3,8 +3,6 @@
 </template>
 
 <script>
-// 模块级计数：每个实例要有独立的渐变 id，否则同页多个图标会共用第一份渐变
-let seed = 0
 </script>
 
 <script setup>
@@ -14,7 +12,7 @@ let seed = 0
  * 名字重名时（如 monitor 同时用于「数据查询」和「系统监控」）按标题兜底区分。
  * 图标库见 icons.js（纯数据，可给集成模块复用）。
  */
-import { MENU_ICONS, ICON_ALIASES, TITLE_ALIASES } from './icons'
+import { MENU_ICONS, ICON_ALIASES, ICON_TONES, TITLE_ALIASES } from './icons'
 
 const props = defineProps({
   icon: {
@@ -27,30 +25,14 @@ const props = defineProps({
   }
 })
 
-const uid = `mi${++seed}`
-
 const def = computed(() => {
   const key = TITLE_ALIASES[props.title] || ICON_ALIASES[props.icon] || 'fallback'
-  return MENU_ICONS[key] || MENU_ICONS.fallback
+  return { ...(MENU_ICONS[key] || MENU_ICONS.fallback), key, tone: ICON_TONES[key] || 'teal' }
 })
 
-// SVG 整段走 HTML 解析（v-html 在 SVG 元素上不会生效），内部图形同样落在 SVG 命名空间
+// SVG 片段使用统一的空气站房图标画布和结构色，不再为每个图标生成渐变底板。
 const markup = computed(() => {
-  const { c1, c2, g } = def.value
-  return `<svg viewBox="0 0 48 48">
-    <defs>
-      <linearGradient id="menu-icon-bg-${uid}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/>
-      </linearGradient>
-      <linearGradient id="menu-icon-gloss-${uid}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <rect class="menu-icon__plate" x="1" y="1" width="46" height="46" rx="14" fill="url(#menu-icon-bg-${uid})"/>
-    <path class="menu-icon__gloss" d="M1 15C1 7.8 6.8 2 14 2H34C41.2 2 47 7.8 47 15V18C38 24 10 24 1 18Z" fill="url(#menu-icon-gloss-${uid})"/>
-    <rect class="menu-icon__rim" x="1.75" y="1.75" width="44.5" height="44.5" rx="13" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.5"/>
-    <g class="menu-icon__glyph">${g}</g>
-  </svg>`
+  return `<svg viewBox="0 0 48 48" focusable="false"><g class="menu-icon__glyph menu-icon__glyph--${def.value.tone}">${def.value.g}</g></svg>`
 })
 </script>
 
@@ -64,15 +46,60 @@ const markup = computed(() => {
     display: block;
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 3px 4px rgba(8, 20, 40, 0.28));
+    overflow: visible;
   }
 
   :deep(.menu-icon__glyph) {
     fill: none;
-    stroke: #fff;
-    stroke-width: 2.6;
+    stroke: currentColor;
+    stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  :deep(.menu-icon__glyph .mi-shadow) {
+    fill: var(--air-icon-shadow, #c5d9d4);
+    stroke: none;
+  }
+
+  :deep(.menu-icon__glyph .mi-body) {
+    fill: var(--air-icon-body, #dcefe9);
+    stroke: var(--air-icon-line, #287c72);
+    stroke-width: 1.5;
+  }
+
+  :deep(.menu-icon__glyph .mi-cut) {
+    fill: var(--air-icon-cut, #f8fffc);
+    stroke: var(--air-icon-line, #287c72);
+    stroke-width: 1.4;
+  }
+
+  :deep(.menu-icon__glyph .mi-highlight) {
+    fill: var(--air-icon-highlight, #f8fffd);
+    stroke: none;
+  }
+
+  :deep(.menu-icon__glyph .mi-accent) {
+    fill: var(--air-icon-accent, #2eb7a0);
+    stroke: none;
+  }
+
+  :deep(.menu-icon__glyph .mi-line) {
+    fill: none;
+    stroke: var(--air-icon-line, #287c72);
+    stroke-width: 2.4;
+  }
+
+  :deep(.menu-icon__glyph--teal) { --air-icon-body: #ccefe4; --air-icon-cut: #f4fff9; --air-icon-line: #087f75; --air-icon-accent: #21b58f; --air-icon-shadow: #a9d8cb; }
+  :deep(.menu-icon__glyph--blue) { --air-icon-body: #cde7ff; --air-icon-cut: #f4faff; --air-icon-line: #1768a8; --air-icon-accent: #f3a93b; --air-icon-shadow: #a9cdec; }
+  :deep(.menu-icon__glyph--cyan) { --air-icon-body: #c5f1f0; --air-icon-cut: #f3ffff; --air-icon-line: #087d89; --air-icon-accent: #23a9c0; --air-icon-shadow: #a1d8dc; }
+  :deep(.menu-icon__glyph--violet) { --air-icon-body: #e4d8ff; --air-icon-cut: #fbf8ff; --air-icon-line: #6846a6; --air-icon-accent: #a878e5; --air-icon-shadow: #c7b6e8; }
+  :deep(.menu-icon__glyph--orange) { --air-icon-body: #ffe0bd; --air-icon-cut: #fff9ef; --air-icon-line: #ad5b1b; --air-icon-accent: #ef9635; --air-icon-shadow: #edc394; }
+  :deep(.menu-icon__glyph--amber) { --air-icon-body: #ffefb2; --air-icon-cut: #fffdf0; --air-icon-line: #967019; --air-icon-accent: #e7a621; --air-icon-shadow: #e8d38d; }
+  :deep(.menu-icon__glyph--green) { --air-icon-body: #d5f2c8; --air-icon-cut: #f8fff3; --air-icon-line: #4c852b; --air-icon-accent: #77bd43; --air-icon-shadow: #b3d7a2; }
+  :deep(.menu-icon__glyph--red) { --air-icon-body: #ffd6d2; --air-icon-cut: #fff7f5; --air-icon-line: #a7423f; --air-icon-accent: #ed6559; --air-icon-shadow: #e8b4ae; }
+  :deep(.menu-icon__glyph--coral) { --air-icon-body: #ffddd0; --air-icon-cut: #fff8f4; --air-icon-line: #a95048; --air-icon-accent: #f08468; --air-icon-shadow: #ecc0b0; }
+  :deep(.menu-icon__glyph--slate) { --air-icon-body: #dce5e9; --air-icon-cut: #f8fbfc; --air-icon-line: #526b77; --air-icon-accent: #6e9aa3; --air-icon-shadow: #bdcbd0; }
+
 }
 </style>

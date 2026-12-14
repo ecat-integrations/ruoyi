@@ -15,6 +15,9 @@
           class="manual-tag-btn"
           @click.stop="handleManualTagClick"
         >
+          <svg class="manual-tag-btn__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7.5 11V6.5a1.5 1.5 0 0 1 3 0V11 5a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v5l1.3-1.3a1.8 1.8 0 0 1 2.8 2.2l-3.2 5.2a5.5 5.5 0 0 1-4.7 2.6h-1.1a5.5 5.5 0 0 1-4.8-2.8l-3-5a1.7 1.7 0 0 1 2.5-2.2z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
           手动标识
         </el-button>
       </div>
@@ -319,6 +322,13 @@ const deviceTypeText = computed(() => {
   line-height: 1;
   border-radius: 4px;
   white-space: nowrap;
+}
+
+.manual-tag-btn__icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 
 .device-status-wrapper {

@@ -1,5 +1,5 @@
 <template>
-  <section class="app-main">
+  <section ref="mainRef" class="app-main">
     <router-view v-slot="{ Component, route }">
       <transition name="fade-transform" mode="out-in">
         <keep-alive :include="tagsViewStore.cachedViews">
@@ -17,6 +17,12 @@ import useTagsViewStore from '@/store/modules/tagsView'
 
 const route = useRoute()
 const tagsViewStore = useTagsViewStore()
+const mainRef = ref(null)
+
+// 内容区是独立滚动容器，切换路由后回到顶部（路由的 scrollBehavior 只复位整页滚动）
+watch(() => route.path, () => {
+  mainRef.value?.scrollTo({ top: 0 })
+})
 
 onMounted(() => {
   addIframe()

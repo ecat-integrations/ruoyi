@@ -19,8 +19,8 @@
 
     <div class="drawer-item">
       <span>导航布局</span>
-      <span class="comp-style">
-        <el-radio-group v-model="settingsStore.navLayout" size="small">
+      <span class="comp-style comp-style--segmented">
+        <el-radio-group v-model="settingsStore.navLayout" size="small" class="setting-segmented">
           <el-radio-button value="top">顶部磁贴</el-radio-button>
           <el-radio-button value="side">侧栏菜单</el-radio-button>
         </el-radio-group>
@@ -29,10 +29,24 @@
 
     <div class="drawer-item">
       <span>图标风格</span>
-      <span class="comp-style">
-        <el-radio-group v-model="settingsStore.iconStyle" size="small">
-          <el-radio-button value="colorful">彩色立体</el-radio-button>
-          <el-radio-button value="glass">玻璃平面</el-radio-button>
+      <span class="comp-style comp-style--segmented">
+        <el-radio-group v-model="settingsStore.iconStyle" size="small" class="setting-segmented">
+          <el-radio-button value="colorful">
+            <span class="icon-style-choice">
+              <span class="icon-style-preview icon-style-preview--colorful" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-6 8.5 6v10H3.5z" fill="rgba(255,255,255,.18)" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 20v-6h6v6M17 12h1" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="7" r="2.2" fill="#ffd36e"/></svg>
+              </span>
+              彩色图标
+            </span>
+          </el-radio-button>
+          <el-radio-button value="glass">
+            <span class="icon-style-choice">
+              <span class="icon-style-preview icon-style-preview--glass" aria-hidden="true">
+                <svg viewBox="1 1 22 22" fill="none"><path d="m3.5 10 8.5-6 8.5 6v10H3.5zM9 20v-6h6v6M17 12h1" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              透明玻璃
+            </span>
+          </el-radio-button>
         </el-radio-group>
       </span>
     </div>
@@ -130,6 +144,39 @@ defineExpose({
 </script>
 
 <style lang='scss' scoped>
+.icon-style-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.icon-style-preview {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+
+  svg { width: 100%; height: 100%; }
+}
+
+.icon-style-preview--colorful {
+  background: linear-gradient(145deg, #55c9aa 0%, #167c91 100%);
+  box-shadow: 0 1px 3px rgba(18, 93, 92, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.icon-style-preview--glass {
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: rgba(227, 245, 241, 0.72);
+  color: #16877b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(28, 83, 82, 0.15);
+  -webkit-backdrop-filter: blur(6px) saturate(1.3);
+  backdrop-filter: blur(6px) saturate(1.3);
+}
+
 .setting-drawer-title {
   margin-bottom: 12px;
   color: var(--el-text-color-primary, rgba(0, 0, 0, 0.85));
@@ -178,13 +225,39 @@ defineExpose({
 }
 
 .drawer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   color: var(--el-text-color-regular, rgba(0, 0, 0, 0.65));
   padding: 12px 0;
   font-size: 14px;
 
   .comp-style {
-    float: right;
-    margin: -3px 8px 0px 0px;
+    margin: 0 8px 0 10px;
+  }
+
+  .comp-style--segmented {
+    width: 180px;
+    flex: none;
+  }
+
+  :deep(.setting-segmented) {
+    display: flex;
+    width: 100%;
+  }
+
+  :deep(.setting-segmented .el-radio-button) {
+    flex: 1;
+  }
+
+  :deep(.setting-segmented .el-radio-button__inner) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 5px;
+    font-size: 12px;
   }
 }
 </style>

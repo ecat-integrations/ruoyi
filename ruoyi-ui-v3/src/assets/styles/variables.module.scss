@@ -84,6 +84,18 @@ $--color-info: #909399;
   --nav-active-fg: #1b63d8;
   --nav-icon-active: #1b63d8;
   --nav-border: transparent;
+  --nav-control-bg: rgba(8, 48, 116, 0.12);
+  --nav-control-border: rgba(255, 255, 255, 0.2);
+  --air-icon-body: #d9f1e8;
+  --air-icon-cut: #f7fffb;
+  --air-icon-line: #176f68;
+  --air-icon-accent: #26a991;
+  --air-icon-shadow: #b6d9cf;
+  --air-glass-ink: #176f68;
+  --air-glass-fill: rgba(38, 169, 145, 0.2);
+  --air-glass-cut: rgba(250, 255, 253, 0.88);
+  --air-glass-bg: rgba(255, 255, 255, 0.3);
+  --air-glass-border: rgba(255, 255, 255, 0.76);
   
   /* splitpanes default-theme 变量 */
   --splitpanes-default-bg: #ffffff;
@@ -98,6 +110,18 @@ $--color-info: #909399;
   --nav-active-bg: #ffffff;
   --nav-active-fg: #0b7a55;
   --nav-icon-active: #0b7a55;
+  --nav-control-bg: rgba(4, 72, 52, 0.12);
+  --nav-control-border: rgba(255, 255, 255, 0.2);
+  --air-icon-body: #d7f4e4;
+  --air-icon-cut: #f7fff8;
+  --air-icon-line: #146c55;
+  --air-icon-accent: #31c28d;
+  --air-icon-shadow: #a9ddc4;
+  --air-glass-ink: #11694f;
+  --air-glass-fill: rgba(49, 194, 141, 0.2);
+  --air-glass-cut: rgba(250, 255, 252, 0.9);
+  --air-glass-bg: rgba(255, 255, 255, 0.28);
+  --air-glass-border: rgba(255, 255, 255, 0.72);
 }
 
 [data-nav-theme='graphite'] {
@@ -108,6 +132,18 @@ $--color-info: #909399;
   --nav-active-bg: #2f7df6;
   --nav-active-fg: #ffffff;
   --nav-icon-active: #2f7df6;
+  --nav-control-bg: rgba(0, 0, 0, 0.18);
+  --nav-control-border: rgba(255, 255, 255, 0.12);
+  --air-icon-body: #d5e7e8;
+  --air-icon-cut: #f5fbfc;
+  --air-icon-line: #235b67;
+  --air-icon-accent: #46b9c4;
+  --air-icon-shadow: #a8c9cd;
+  --air-glass-ink: #e4fbf6;
+  --air-glass-fill: rgba(82, 185, 196, 0.22);
+  --air-glass-cut: rgba(30, 55, 66, 0.72);
+  --air-glass-bg: rgba(255, 255, 255, 0.1);
+  --air-glass-border: rgba(255, 255, 255, 0.26);
 }
 
 [data-nav-theme='light'] {
@@ -119,46 +155,106 @@ $--color-info: #909399;
   --nav-active-fg: #1b63d8;
   --nav-icon-active: #1b63d8;
   --nav-border: #e2e8f0;
+  --nav-control-bg: #f1f5f9;
+  --nav-control-border: #dce4ed;
+  --air-icon-body: #d9f1e8;
+  --air-icon-cut: #f7fffb;
+  --air-icon-line: #176f68;
+  --air-icon-accent: #26a991;
+  --air-icon-shadow: #b6d9cf;
+  --air-glass-ink: #14796e;
+  --air-glass-fill: rgba(38, 169, 145, 0.15);
+  --air-glass-cut: rgba(255, 255, 255, 0.95);
+  --air-glass-bg: rgba(231, 245, 241, 0.66);
+  --air-glass-border: rgba(255, 255, 255, 0.95);
 }
 
-/* 玻璃平面图标：底板半透明、符号跟随导航前景色，选中态回到品牌色 */
+html.dark {
+  --air-icon-body: #234b4c;
+  --air-icon-cut: #153536;
+  --air-icon-line: #7dd3c7;
+  --air-icon-accent: #53d4b4;
+  --air-icon-shadow: #183a3b;
+  .app-wrapper {
+    --air-glass-ink: #a6eee0;
+    --air-glass-fill: rgba(83, 212, 180, 0.2);
+    --air-glass-cut: rgba(28, 62, 61, 0.78);
+    --air-glass-bg: rgba(168, 226, 217, 0.12);
+    --air-glass-border: rgba(208, 255, 245, 0.32);
+  }
+
+  .menu-icon__glyph--teal { --air-icon-body: #285d56; --air-icon-cut: #193e3d; --air-icon-line: #70d1b9; --air-icon-accent: #45d6ad; }
+  .menu-icon__glyph--blue { --air-icon-body: #294f70; --air-icon-cut: #1b3549; --air-icon-line: #86c7fa; --air-icon-accent: #ffc66b; }
+  .menu-icon__glyph--cyan { --air-icon-body: #24585d; --air-icon-cut: #183d43; --air-icon-line: #78dbe0; --air-icon-accent: #52d9e5; }
+  .menu-icon__glyph--violet { --air-icon-body: #473665; --air-icon-cut: #302541; --air-icon-line: #c0a4ff; --air-icon-accent: #bd94ff; }
+  .menu-icon__glyph--orange { --air-icon-body: #68482f; --air-icon-cut: #493222; --air-icon-line: #ffc181; --air-icon-accent: #ffb14e; }
+  .menu-icon__glyph--amber { --air-icon-body: #625522; --air-icon-cut: #433b20; --air-icon-line: #f1d36c; --air-icon-accent: #f6c443; }
+  .menu-icon__glyph--green { --air-icon-body: #355a36; --air-icon-cut: #263f2d; --air-icon-line: #a8e38a; --air-icon-accent: #93db68; }
+  .menu-icon__glyph--red { --air-icon-body: #633b3b; --air-icon-cut: #482d32; --air-icon-line: #ffaaa2; --air-icon-accent: #ff8174; }
+  .menu-icon__glyph--coral { --air-icon-body: #60413c; --air-icon-cut: #493237; --air-icon-line: #ffb69d; --air-icon-accent: #ff9878; }
+  .menu-icon__glyph--slate { --air-icon-body: #3d5057; --air-icon-cut: #293a41; --air-icon-line: #bdd5dc; --air-icon-accent: #86c7ce; }
+}
+
+/* 透明玻璃模式：兼容历史设置值 glass，以单色空气主题线稿配合半透明玻璃底片。 */
 .app-wrapper[data-icon-style='glass'] {
-  .menu-icon svg {
-    filter: none;
+  .menu-icon {
+    box-sizing: border-box;
+    padding: 2%;
+    border: 1px solid var(--air-glass-border, rgba(255, 255, 255, 0.76));
+    border-radius: 28%;
+    background: var(--air-glass-bg, rgba(255, 255, 255, 0.3));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 9px rgba(15, 54, 73, 0.13);
+    -webkit-backdrop-filter: blur(10px) saturate(1.35);
+    backdrop-filter: blur(10px) saturate(1.35);
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
 
-  .menu-icon__plate {
-    fill: rgba(255, 255, 255, 0.18);
-    stroke: rgba(255, 255, 255, 0.55);
-    stroke-width: 1.3;
+  .menu-icon__glyph {
+    color: var(--air-glass-ink, #176f68);
   }
 
-  .menu-icon__gloss {
-    opacity: 0.45;
+  .menu-icon__glyph .mi-body {
+    fill: var(--air-glass-fill, rgba(38, 169, 145, 0.18)) !important;
+    stroke: var(--air-glass-ink, currentColor) !important;
+    stroke-width: 1.7 !important;
   }
 
-  .is-active .menu-icon__plate {
-    fill: var(--nav-icon-active);
-    stroke: rgba(255, 255, 255, 0.7);
-  }
-}
-
-.app-wrapper[data-nav-theme='light'][data-icon-style='glass'] {
-  .menu-icon__plate {
-    fill: #f1f5f9;
-    stroke: #dbe3ee;
+  .menu-icon__glyph .mi-cut {
+    fill: var(--air-glass-cut, rgba(255, 255, 255, 0.88)) !important;
+    stroke: var(--air-glass-ink, currentColor) !important;
+    stroke-width: 1.45 !important;
   }
 
-  .menu-icon .menu-icon__glyph {
-    stroke: var(--nav-icon-active);
+  .menu-icon__glyph .mi-accent {
+    fill: var(--air-glass-ink, currentColor) !important;
+    stroke: none !important;
   }
 
-  .is-active .menu-icon__plate {
-    fill: var(--nav-icon-active);
+  .menu-icon__glyph .mi-line {
+    stroke: var(--air-glass-ink, currentColor) !important;
+    stroke-width: 2 !important;
   }
 
-  .is-active .menu-icon .menu-icon__glyph {
-    stroke: #ffffff;
+  .sub-nav__chip .menu-icon,
+  .side-rail__item .menu-icon,
+  .sub-nav__context .menu-icon {
+    padding: 2.5%;
+    border-radius: 25%;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 2px 5px rgba(15, 54, 73, 0.1);
+  }
+
+  .sub-nav__chip.is-active .menu-icon,
+  .side-rail__item.is-active .menu-icon {
+    border-color: var(--el-color-primary, #409eff);
+  }
+
+  .module-tile:hover .menu-icon,
+  .rail-tile:hover .menu-icon,
+  .side-rail__item:hover .menu-icon,
+  .sub-nav__chip:hover .menu-icon {
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82), 0 5px 13px rgba(15, 54, 73, 0.2);
+    transform: translateY(-1px);
   }
 }
 

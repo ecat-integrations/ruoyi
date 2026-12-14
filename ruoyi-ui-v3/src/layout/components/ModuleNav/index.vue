@@ -1,5 +1,5 @@
-<template>
-  <div class="module-nav">
+﻿<template>
+  <nav class="module-nav" aria-label="主功能导航">
     <div ref="wrapRef" class="module-nav__tiles">
       <button
         v-for="(menu, index) in menus"
@@ -9,11 +9,11 @@
         :class="{ 'is-active': menu === activeMenu, 'is-overflow': index >= visibleCount }"
         @click="go(menu)"
       >
-        <menu-icon class="module-tile__icon" :icon="menu.icon" :title="menu.title" />
+        <span class="module-tile__art"><menu-icon class="module-tile__icon" :icon="menu.icon" :title="menu.title" /></span>
         <span class="module-tile__title">{{ menu.title }}</span>
       </button>
       <button ref="moreRef" type="button" class="module-tile module-tile--more" @click="launcherVisible = true">
-        <span class="module-tile__grid"><i /><i /><i /><i /></span>
+        <span class="module-tile__art module-tile__art--launcher"><span class="module-tile__grid"><i /><i /><i /><i /></span></span>
         <span class="module-tile__title">全部模块</span>
       </button>
     </div>
@@ -21,8 +21,8 @@
     <div v-if="launcherVisible" class="module-launcher" @click.self="launcherVisible = false">
       <div class="module-launcher__box">
         <div class="module-launcher__head">
-          <b>全部模块</b>
-          <button type="button" class="module-launcher__close" @click="launcherVisible = false">×</button>
+          <div><b>全部模块</b><small>选择一个工作空间，继续你的工作</small></div>
+          <button type="button" class="module-launcher__close" aria-label="关闭模块面板" @click="launcherVisible = false">×</button>
         </div>
         <div class="module-launcher__grid">
           <button
@@ -38,7 +38,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </nav>
 </template>
 
 <script setup>
@@ -67,7 +67,24 @@ function go(menu) {
     window.open(menu.path, '_blank')
     return
   }
-  router.push(menu.query ? { path: menu.path, query: JSON.parse(menu.query) } : { path: menu.path })
+  const isHome = menu.path === '/index' || menu.title === '首页'
+  const targetPath = isHome ? (permissionStore.homePath || menu.path) : menu.path
+
+  // 首页允许由部署配置指向任意已注册路由；磁贴直达解析结果，避免先到 /index 再被守卫改道。
+  if (isHome && route.path === targetPath) {
+    const main = document.querySelector('.app-main')
+    if (main) {
+      main.scrollTo({ top: 0, behavior: 'smooth' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    return
+  }
+
+  const location = menu.query && !isHome
+    ? { path: targetPath, query: JSON.parse(menu.query) }
+    : { path: targetPath }
+  router.push(location)
 }
 
 /** 放不下的模块收进「全部模块」启动面板 */
@@ -110,13 +127,14 @@ onBeforeUnmount(() => {
   min-width: 0;
   // 顶栏空白处可拖拽窗口，磁贴与启动面板本身不拖拽
   -webkit-app-region: inherit;
+  padding: 0 8px;
 }
 
 .module-nav__tiles {
   display: flex;
   align-items: center;
   justify-content: safe center;
-  gap: 6px;
+  gap: 2px;
   overflow: hidden;
   -webkit-app-region: inherit;
 }
@@ -126,13 +144,13 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   flex: none;
-  min-width: 86px;
-  height: 72px;
-  padding: 0 12px;
+  min-width: 80px;
+  height: 76px;
+  padding: 4px 10px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 13px;
   background: transparent;
   color: var(--nav-fg);
   font-size: 12px;
@@ -140,16 +158,17 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   cursor: pointer;
   -webkit-app-region: no-drag;
-  transition: background 0.12s;
+  transition: background 0.18s ease, transform 0.18s ease, color 0.18s ease;
 
   &:hover {
     background: var(--nav-hover);
+    transform: translateY(-2px);
   }
 
   &.is-active {
-    background: var(--nav-active-bg);
     color: var(--nav-active-fg);
-    box-shadow: 0 6px 16px rgba(8, 20, 40, 0.22);
+    background: var(--nav-active-bg);
+    box-shadow: inset 0 -2px 0 var(--nav-icon-active), 0 4px 12px rgba(8, 20, 40, 0.1);
 
     :deep(svg) {
       filter: none;
@@ -162,25 +181,42 @@ onBeforeUnmount(() => {
 }
 
 .module-tile__icon {
-  width: 42px;
-  height: 42px;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.18s ease;
+}
+
+.module-tile__art {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  transition: transform 0.18s ease;
+}
+
+.module-tile:hover .module-tile__art {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.module-tile.is-active .module-tile__art {
+  filter: drop-shadow(0 3px 4px rgba(14, 91, 86, 0.16));
 }
 
 .module-tile__grid {
   display: grid;
   grid-template-columns: repeat(2, 8px);
   gap: 5px;
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   place-content: center;
-  border-radius: 14px;
-  border: 1px dashed currentColor;
+  border-radius: 10px;
+  border: 1px solid currentColor;
   opacity: 0.85;
 
   i {
-    width: 8px;
-    height: 8px;
-    border-radius: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
     background: currentColor;
   }
 }
@@ -200,13 +236,16 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   background: rgba(8, 20, 40, 0.55);
+  backdrop-filter: blur(8px);
   -webkit-app-region: no-drag;
 }
 
 .module-launcher__box {
-  width: min(920px, 92%);
-  padding: 20px 22px;
-  border-radius: 18px;
+  width: min(960px, 92%);
+  max-height: min(720px, 88vh);
+  overflow: auto;
+  padding: 26px 28px 30px;
+  border-radius: 24px;
   background: var(--el-bg-color, #fff);
   box-shadow: 0 30px 60px rgba(8, 20, 40, 0.45);
 }
@@ -214,9 +253,17 @@ onBeforeUnmount(() => {
 .module-launcher__head {
   display: flex;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
   font-size: 16px;
   color: var(--el-text-color-primary, #1f2937);
+
+  small {
+    display: block;
+    margin-top: 5px;
+    color: var(--el-text-color-secondary, #64748b);
+    font-size: 12px;
+    font-weight: 400;
+  }
 }
 
 .module-launcher__close {
@@ -243,7 +290,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 96px;
+  height: 112px;
   border: 1px solid var(--el-border-color-light, #e2e8f0);
   border-radius: 14px;
   background: var(--el-bg-color, #fff);
@@ -259,7 +306,28 @@ onBeforeUnmount(() => {
 }
 
 .module-launcher__icon {
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 56px;
+}
+
+.module-launcher__item {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 780px) {
+  .module-tile {
+    min-width: 66px;
+    padding: 4px 6px;
+  }
+
+  .module-tile__art {
+    width: 40px;
+    height: 40px;
+  }
 }
 </style>
+
