@@ -26,6 +26,27 @@ function toEntry(route, basePath) {
 }
 
 /**
+ * 二级里的目录（如「系统管理 / 日志管理」）展开成它下面的叶子页面，
+ * 否则点目录项会跳到目录路径（Layout / ParentView 没有实际页面），触发 404。
+ * 若依给嵌套目录返回的 component 是 ParentView，所以不能靠 component 判空，只看有没有可见子路由。
+ */
+function flattenLeaves(routes, basePath) {
+  const leaves = []
+  for (const route of routes || []) {
+    if (!route || route.hidden) {
+      continue
+    }
+    const children = (route.children || []).filter(child => child && !child.hidden)
+    if (children.length) {
+      leaves.push(...flattenLeaves(children, resolvePath(basePath, route.path)))
+      continue
+    }
+    leaves.push(toEntry(route, basePath))
+  }
+  return leaves
+}
+
+/**
  * 把路由树压成「一级模块 + 二级菜单」两级结构。
  * 只有一个可见子路由且未强制 alwaysShow 时，沿用若依规则把子路由提升为一级模块。
  */
@@ -36,7 +57,8 @@ export function buildTopMenus(routes) {
       continue
     }
     const children = (route.children || []).filter(child => child && !child.hidden)
-    if (!children.length) {
+    const leaves = children.length ? flattenLeaves(children, route.path) : []
+    if (!leaves.length) {
       const meta = route.meta || {}
       if (!meta.title) {
         continue
@@ -50,14 +72,14 @@ export function buildTopMenus(routes) {
       })
       continue
     }
-    const single = children.length === 1 && !route.alwaysShow
-    const meta = (single ? children[0].meta : route.meta) || {}
+    const single = leaves.length === 1 && !route.alwaysShow
+    const meta = (single ? leaves[0] : route.meta) || {}
     menus.push({
-      path: resolvePath(route.path, children[0].path),
+      path: leaves[0].path,
       title: meta.title || '',
       icon: meta.icon || '',
-      query: children[0].query,
-      children: single ? [] : children.map(child => toEntry(child, route.path))
+      query: leaves[0].query,
+      children: single ? [] : leaves
     })
   }
   return menus

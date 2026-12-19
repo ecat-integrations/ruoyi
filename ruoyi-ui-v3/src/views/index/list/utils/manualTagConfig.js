@@ -125,10 +125,15 @@ function createManualTagConfig(label, attrId) {
         attrId,
         value: selectedValue
       })
-      if (result.code === 200 && result.msg === '设备控制成功') {
+      // pending = 指令已下发、设备超时未确认（命令仍在执行，状态按实际结果发布），不按失败处理
+      if (result?.outcome === 'confirmed' || result?.outcome === 'pending') {
         return
       }
-      throw new Error(result.msg || '设备控制失败')
+      // 兼容旧后端（无 outcome 字段）
+      if (!result?.outcome && result?.code === 200 && result?.msg === '设备控制成功') {
+        return
+      }
+      throw new Error(result?.detail || result?.msg || '设备控制失败')
     }
   }
 }

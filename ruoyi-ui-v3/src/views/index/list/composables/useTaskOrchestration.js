@@ -3,10 +3,15 @@
  * 提供任务步骤管理、执行控制、任务保存/加载功能
  */
 
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { deviceDebug } from '@/api/login'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { validateTaskSteps as validateSteps } from '../utils/validators'
+
+/** 自动保留的最近编排数量 */
+export const RECENT_TASK_LIMIT = 3
+/** 最近编排本地存储键 */
+const RECENT_TASK_STORAGE_KEY = 'deviceRecentTasks'
 
 // ==================== 版本管理 ====================
 /**
@@ -33,7 +38,11 @@ export function useTaskOrchestration(props) {
 
   // 任务管理相关状态
   const savedTasks = ref([])          // 已保存的任务列表
-  const currentEditingTaskId = ref(null)  // 当前编辑的任务ID（null=新任务）
+  const currentEditingTaskId = ref(null)  // 当前编辑的已保存任务ID（null=未关联已保存任务）
+  const recentTasks = ref([])         // 最近编排草稿（自动滚动保留最近 3 个）
+  const currentRecentId = ref(null)   // 当前编辑的最近编排ID
+  let lastAutoSnapshot = '[]'         // 上次自动保存的步骤快照，避免加载/恢复时误建草稿
+  let recentSaveTimer = null
 
   // ==================== 辅助函数 ====================
   /**
@@ -62,8 +71,10 @@ export function useTaskOrchestration(props) {
   // ==================== 任务步骤操作 ====================
   /**
    * 添加步骤
+   * @param {'device'|'delay'} type - 步骤类型
+   * @param {number|null} insertIndex - 插入位置（0 起）；null/越界时追加到末尾
    */
-  const addStep = (type) => {
+  const addStep = (type, insertIndex = null) => {
     const newStep = {
       id: generateUniqueId(),
       type,
@@ -72,8 +83,17 @@ export function useTaskOrchestration(props) {
       targetValue: '',
       delayTime: 2
     }
-    taskSteps.value.push(newStep)
-    addExecutionLog(`添加${type === 'device' ? '设备操作' : '延迟等待'}步骤`, 'info')
+    const typeLabel = type === 'device' ? '设备操作' : '延迟等待'
+    if (typeof insertIndex === 'number' && insertIndex >= 0 && insertIndex <= taskSteps.value.length) {
+      taskSteps.value.splice(insertIndex, 0, newStep)
+      addExecutionLog(
+        insertIndex === 0 ? `在最前面添加${typeLabel}步骤` : `在第${insertIndex}步后添加${typeLabel}步骤`,
+        'info'
+      )
+    } else {
+      taskSteps.value.push(newStep)
+      addExecutionLog(`添加${typeLabel}步骤`, 'info')
+    }
   }
 
   /**
@@ -134,8 +154,131 @@ export function useTaskOrchestration(props) {
     savedTasks.value = tasks
   }
 
-  // 初始化：加载已保存的任务列表
+  /**
+   * 加载最近编排草稿列表
+   */
+  const loadRecentTasks = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(RECENT_TASK_STORAGE_KEY) || '[]')
+      recentTasks.value = Array.isArray(list)
+        ? list.filter(t => t && t.id && Array.isArray(t.steps)).slice(0, RECENT_TASK_LIMIT)
+        : []
+    } catch {
+      recentTasks.value = []
+    }
+  }
+
+  /**
+   * 持久化最近编排草稿到 localStorage
+   */
+  const persistRecentTasks = () => {
+    localStorage.setItem(RECENT_TASK_STORAGE_KEY, JSON.stringify(recentTasks.value))
+  }
+
+  /**
+   * 生成随机默认任务名称（避免与已有名称重复）
+   */
+  const generateRandomTaskName = () => {
+    const usedNames = new Set([
+      ...savedTasks.value.map(t => t.name),
+      ...recentTasks.value.map(t => t.name)
+    ])
+    let name
+    do {
+      const code = Math.random().toString(36).slice(2, 8).toUpperCase()
+      name = `任务-${code}`
+    } while (usedNames.has(name))
+    return name
+  }
+
+  /**
+   * 保存对话框的建议名称：当前草稿用其随机名，否则生成新的随机名
+   */
+  const getSuggestedTaskName = () => {
+    const active = recentTasks.value.find(t => t.id === currentRecentId.value)
+    return active ? active.name : generateRandomTaskName()
+  }
+
+  // 初始化：加载已保存任务与最近编排
   loadSavedTasks()
+  loadRecentTasks()
+
+  /**
+   * 自动保存当前编辑步骤到最近编排草稿（滚动保留最近 3 个）
+   */
+  const autoSaveRecentDraft = () => {
+    const steps = taskSteps.value
+    const snapshot = JSON.stringify(steps)
+    if (snapshot === lastAutoSnapshot) return
+    lastAutoSnapshot = snapshot
+
+    // 空步骤不写入草稿，保留已有最近编排
+    if (!Array.isArray(steps) || steps.length === 0) {
+      currentRecentId.value = null
+      return
+    }
+
+    const now = new Date().toISOString()
+    const clonedSteps = JSON.parse(snapshot)
+    const active = recentTasks.value.find(t => t.id === currentRecentId.value)
+
+    if (active) {
+      active.steps = clonedSteps
+      active.updateTime = now
+      recentTasks.value = [
+        active,
+        ...recentTasks.value.filter(t => t.id !== active.id)
+      ].slice(0, RECENT_TASK_LIMIT)
+    } else {
+      const newRecent = {
+        id: `recent_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        name: generateRandomTaskName(),
+        createTime: now,
+        updateTime: now,
+        steps: clonedSteps
+      }
+      recentTasks.value = [newRecent, ...recentTasks.value].slice(0, RECENT_TASK_LIMIT)
+      currentRecentId.value = newRecent.id
+    }
+
+    persistRecentTasks()
+  }
+
+  // 步骤变化自动写入最近编排（防抖）
+  watch(taskSteps, () => {
+    if (recentSaveTimer) clearTimeout(recentSaveTimer)
+    recentSaveTimer = setTimeout(() => {
+      recentSaveTimer = null
+      autoSaveRecentDraft()
+    }, 250)
+  }, { deep: true })
+
+  /**
+   * 恢复指定最近编排到编辑器
+   * @param {string} recentId
+   */
+  const loadRecentTask = (recentId) => {
+    const task = recentTasks.value.find(t => t.id === recentId)
+    if (!task) {
+      ElMessage.error('最近编排不存在')
+      return
+    }
+
+    flushPendingRecentSave()
+    const steps = JSON.parse(JSON.stringify(task.steps))
+    taskSteps.value = steps
+    lastAutoSnapshot = JSON.stringify(steps)
+    currentEditingTaskId.value = null
+    currentRecentId.value = task.id
+    task.updateTime = new Date().toISOString()
+    recentTasks.value = [
+      task,
+      ...recentTasks.value.filter(t => t.id !== task.id)
+    ].slice(0, RECENT_TASK_LIMIT)
+    persistRecentTasks()
+
+    addExecutionLog(`恢复最近编排：${task.name}`, 'info')
+  }
 
   /**
    * 保存为新任务
@@ -164,7 +307,19 @@ export function useTaskOrchestration(props) {
 
     savedTasks.value.push(taskData)
     persistTasks()
-    currentEditingTaskId.value = null
+
+    // 保存后该草稿转为已保存任务，不再占用最近编排名额
+    if (recentSaveTimer) {
+      clearTimeout(recentSaveTimer)
+      recentSaveTimer = null
+    }
+    lastAutoSnapshot = JSON.stringify(taskSteps.value)
+    if (currentRecentId.value) {
+      recentTasks.value = recentTasks.value.filter(t => t.id !== currentRecentId.value)
+      currentRecentId.value = null
+      persistRecentTasks()
+    }
+    currentEditingTaskId.value = taskData.id
 
     addExecutionLog(`新任务保存成功：${taskName}`, 'success')
     ElMessage.success('任务已保存')
@@ -188,9 +343,32 @@ export function useTaskOrchestration(props) {
     task.updateTime = new Date().toISOString()
     persistTasks()
 
+    // 已更新到已保存任务，清理对应的自动草稿
+    if (recentSaveTimer) {
+      clearTimeout(recentSaveTimer)
+      recentSaveTimer = null
+    }
+    lastAutoSnapshot = JSON.stringify(taskSteps.value)
+    if (currentRecentId.value) {
+      recentTasks.value = recentTasks.value.filter(t => t.id !== currentRecentId.value)
+      currentRecentId.value = null
+      persistRecentTasks()
+    }
+
     addExecutionLog(`任务更新成功：${task.name}`, 'success')
     ElMessage.success('任务已更新')
     return true
+  }
+
+  /**
+   * 立即落盘挂起的自动保存（切换/清空前防止丢失最后编辑）
+   */
+  const flushPendingRecentSave = () => {
+    if (recentSaveTimer) {
+      clearTimeout(recentSaveTimer)
+      recentSaveTimer = null
+    }
+    autoSaveRecentDraft()
   }
 
   /**
@@ -204,7 +382,10 @@ export function useTaskOrchestration(props) {
       return
     }
 
+    flushPendingRecentSave()
     taskSteps.value = JSON.parse(JSON.stringify(task.steps))
+    lastAutoSnapshot = JSON.stringify(taskSteps.value)
+    currentRecentId.value = null
     currentEditingTaskId.value = taskId
     addExecutionLog(`加载任务：${task.name}`, 'info')
   }
@@ -235,6 +416,7 @@ export function useTaskOrchestration(props) {
       if (currentEditingTaskId.value === taskId) {
         currentEditingTaskId.value = null
         taskSteps.value = []
+        lastAutoSnapshot = '[]'
       }
 
       addExecutionLog(`任务已删除：${task.name}`, 'info')
@@ -389,7 +571,22 @@ export function useTaskOrchestration(props) {
 
   // ==================== 任务执行 ====================
   /**
-   * 设备控制API
+   * 解析设备控制接口返回的实际执行结果
+   * confirmed: 设备已确认执行；pending: 已下发但超时未确认（命令仍在执行）；failed: 明确失败
+   */
+  const resolveDeviceOutcome = (result) => {
+    if (result?.outcome === 'confirmed' || result?.outcome === 'pending' || result?.outcome === 'failed') {
+      return result.outcome
+    }
+    // 兼容旧后端（无 outcome 字段）：仅 code=200 且 msg=设备控制成功 视为成功
+    if (result?.code === 200 && result?.msg === '设备控制成功') {
+      return 'confirmed'
+    }
+    return 'failed'
+  }
+
+  /**
+   * 设备控制API：等待设备实际确认结果并写入执行日志
    */
   const controlDeviceApi = async (deviceId, attributeId, targetValue) => {
     const debugData = {
@@ -398,9 +595,23 @@ export function useTaskOrchestration(props) {
       value: targetValue
     }
     const result = await deviceDebug(debugData)
-    addExecutionLog(`设备调试结果：${JSON.stringify(result)}`, 'info')
-    await new Promise(resolve => setTimeout(resolve, 500))
-    return { success: true, message: '控制指令已下发' }
+    const outcome = resolveDeviceOutcome(result)
+    const detail = result?.detail || result?.msg || ''
+    const elapsedMs = Number.isFinite(result?.elapsedMs) ? result.elapsedMs : null
+    const currentValue = result?.currentValue
+    const elapsedText = elapsedMs != null ? `，耗时 ${elapsedMs}ms` : ''
+    const currentText = currentValue != null && currentValue !== '' ? `，当前值：${currentValue}` : ''
+
+    if (outcome === 'confirmed') {
+      addExecutionLog(`设备响应：已确认执行（下发值：${targetValue}${currentText}${elapsedText}）`, 'success')
+      return { success: true, pending: false, message: detail || '设备已确认执行' }
+    }
+    if (outcome === 'pending') {
+      addExecutionLog(`设备响应：指令已下发，设备未确认（${detail || '等待设备响应超时'}${elapsedText}）`, 'warning')
+      return { success: true, pending: true, message: detail || '指令已下发，设备未确认' }
+    }
+    addExecutionLog(`设备响应：控制失败（${detail || result?.msg || '未知原因'}${elapsedText}）`, 'error')
+    return { success: false, pending: false, message: detail || result?.msg || '设备控制失败' }
   }
 
   /**
@@ -416,12 +627,15 @@ export function useTaskOrchestration(props) {
         const attr = device?.deviceAttrs.find(a => a.attributeID === step.attributeId)
         const deviceName = device?.deviceName || '未知设备'
         const attrName = attr?.displayName || '未知属性'
+        const deviceTypeLabel = device?.deviceType === 'logical' ? '逻辑设备' : '物理设备'
 
-        addExecutionLog(`设备操作：${deviceName} - ${attrName} -> ${step.targetValue}`, 'info')
+        addExecutionLog(`设备操作：${deviceName}（${deviceTypeLabel}） - ${attrName} -> ${step.targetValue}`, 'info')
 
         const result = await controlDeviceApi(step.deviceId, step.attributeId, step.targetValue)
 
-        if (result.success) {
+        if (result.success && result.pending) {
+          addExecutionLog(`步骤${index + 1}已下发（设备未确认）：${result.message}`, 'warning')
+        } else if (result.success) {
           addExecutionLog(`步骤${index + 1}执行成功：${result.message}`, 'success')
         } else {
           addExecutionLog(`步骤${index + 1}执行失败：${result.message}`, 'error')
@@ -489,8 +703,11 @@ export function useTaskOrchestration(props) {
   const clearTask = () => {
     if (taskSteps.value.length === 0) return
 
+    flushPendingRecentSave()
     taskSteps.value = []
+    lastAutoSnapshot = '[]'
     currentEditingTaskId.value = null
+    currentRecentId.value = null
     addExecutionLog('所有任务步骤已清空', 'info')
   }
 
@@ -503,6 +720,8 @@ export function useTaskOrchestration(props) {
     executionLogs,
     savedTasks,
     currentEditingTaskId,
+    recentTasks,
+    currentRecentId,
 
     // 步骤操作
     addStep,
@@ -516,8 +735,11 @@ export function useTaskOrchestration(props) {
     saveAsNewTask,
     updateCurrentTask,
     loadTask,
+    loadRecentTask,
     deleteTask,
     importTasks,
+    generateRandomTaskName,
+    getSuggestedTaskName,
 
     // 任务执行
     validateTaskSteps,

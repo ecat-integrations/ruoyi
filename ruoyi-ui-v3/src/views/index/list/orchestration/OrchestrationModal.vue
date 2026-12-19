@@ -2,20 +2,16 @@
   <div class="orchestration-panel">
     <div class="orchestration-panel__body">
       <div class="orchestration-container">
-        <!-- 任务控制栏 -->
-        <TaskControls
-          :task-steps="taskSteps"
-          :is-task-running="isTaskRunning"
+        <!-- 最近编排与已保存任务列表 -->
+        <SavedTaskList
           :saved-tasks="savedTasks"
+          :recent-tasks="recentTasks"
           :current-editing-task-id="currentEditingTaskId"
-          @toggle-execution="toggleExecution"
-          @add-new-task="handleAddNewTask"
-          @update-task="handleUpdateTask"
-          @clear="handleClear"
-          @export="handleExport"
-          @import="triggerFileInput"
+          :current-recent-id="currentRecentId"
           @load-task="handleLoadTask"
           @delete-task="handleDeleteTask"
+          @load-recent="handleLoadRecent"
+          @save-recent="handleSaveRecent"
         />
 
         <!-- 隐藏的文件输入元素 -->
@@ -27,30 +23,13 @@
           @change="handleFileChange"
         />
 
-        <!-- 步骤操作按钮 -->
-        <div class="step-operations">
-          <el-button
-            :disabled="isTaskRunning"
-            icon="Plus"
-            @click="addStep('device')"
-          >
-            添加设备操作
-          </el-button>
-          <el-button
-            :disabled="isTaskRunning"
-            icon="Clock"
-            @click="addStep('delay')"
-          >
-            添加延迟等待
-          </el-button>
-        </div>
-
-        <!-- 任务步骤列表 -->
+        <!-- 任务步骤列表（每步后内置添加步骤入口） -->
         <TaskStepList
           v-model:steps="taskSteps"
           :device-data="deviceData"
           :current-exec-step="currentExecStep"
           :is-running="isTaskRunning"
+          @add-step="handleAddStep"
           @step-delete="deleteStep"
           @step-move-up="(index) => moveStep(index, 'up')"
           @step-move-down="(index) => moveStep(index, 'down')"
@@ -67,7 +46,18 @@
     </div>
 
     <div class="orchestration-panel__footer">
-      <el-button @click="handleClose">关闭</el-button>
+      <TaskControls
+        :task-steps="taskSteps"
+        :is-task-running="isTaskRunning"
+        :current-editing-task-id="currentEditingTaskId"
+        @toggle-execution="toggleExecution"
+        @add-new-task="handleAddNewTask"
+        @update-task="handleUpdateTask"
+        @clear="handleClear"
+        @export="handleExport"
+        @import="triggerFileInput"
+      />
+      <el-button size="small" class="footer-close-btn" @click="handleClose">关闭</el-button>
     </div>
 
     <!-- 抽屉内浮层：新增任务 / 确认类提示 -->
@@ -139,9 +129,10 @@
  * 提供任务步骤编辑、执行、保存/加载功能（侧边抽屉内展示）
  */
 
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import TaskControls from './TaskControls.vue'
+import SavedTaskList from './SavedTaskList.vue'
 import TaskStepList from './TaskStepList.vue'
 import ExecutionLog from './ExecutionLog.vue'
 import { useTaskOrchestration } from '../composables/useTaskOrchestration'
@@ -155,7 +146,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'running-change'])
 
 const {
   taskSteps,
@@ -164,6 +155,8 @@ const {
   executionLogs,
   savedTasks,
   currentEditingTaskId,
+  recentTasks,
+  currentRecentId,
   addStep,
   deleteStep,
   moveStep,
@@ -172,12 +165,19 @@ const {
   saveAsNewTask,
   updateCurrentTask,
   loadTask,
+  loadRecentTask,
   deleteTask,
   importTasks,
   clearTask,
   toggleTaskExecution,
-  validateTaskSteps
+  validateTaskSteps,
+  getSuggestedTaskName
 } = useTaskOrchestration(props)
+
+// 通知父组件任务执行状态，用于侧边标签展示执行中图标
+watch(isTaskRunning, (running) => {
+  emit('running-change', running)
+}, { immediate: true })
 
 /** @type {import('vue').Ref<null | {
  *   mode: 'add-task' | 'confirm',
@@ -220,17 +220,7 @@ async function confirmPanelDialog() {
   }
 }
 
-/** 尝试关闭面板；任务运行中时返回 false */
-function tryClose() {
-  if (isTaskRunning.value) {
-    ElMessage.warning('请先停止任务执行再关闭')
-    return false
-  }
-  return true
-}
-
 function handleClose() {
-  if (!tryClose()) return
   emit('close')
 }
 
@@ -238,11 +228,31 @@ function toggleExecution() {
   toggleTaskExecution()
 }
 
+function handleAddStep(type, insertIndex) {
+  addStep(type, insertIndex)
+}
+
 function handleAddNewTask() {
-  addTaskForm.value.name = ''
+  addTaskForm.value.name = getSuggestedTaskName()
   panelDialog.value = {
     mode: 'add-task',
-    title: '新增任务',
+    title: '保存任务',
+    confirmText: '确定'
+  }
+}
+
+function handleLoadRecent(recentId) {
+  loadRecentTask(recentId)
+}
+
+function handleSaveRecent(recentId) {
+  const recent = recentTasks.value.find(t => t.id === recentId)
+  if (!recent) return
+  loadRecentTask(recentId)
+  addTaskForm.value.name = recent.name
+  panelDialog.value = {
+    mode: 'add-task',
+    title: '保存任务',
     confirmText: '确定'
   }
 }
@@ -362,10 +372,6 @@ async function handleFileChange(event) {
   }
 }
 
-defineExpose({
-  tryClose,
-  isTaskRunning
-})
 </script>
 
 <style scoped>
@@ -375,12 +381,14 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .orchestration-panel__body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 12px 16px 8px;
 }
 
@@ -388,28 +396,25 @@ defineExpose({
   padding: 0;
 }
 
-.step-operations {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 12px;
-  background-color: var(--el-bg-color-page, #f5f7fa);
-  border-radius: 6px;
-}
-
-.step-operations .el-button {
-  flex: 1;
-  min-width: 140px;
-}
-
+/* 始终悬浮于视口底部：不随内容/页面滚动，只滚动上方 body */
 .orchestration-panel__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
   flex-shrink: 0;
   display: flex;
-  justify-content: flex-end;
-  padding: 10px 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
   border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
   background: var(--el-bg-color, #fff);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+  overflow-x: auto;
+}
+
+.footer-close-btn {
+  flex-shrink: 0;
+  margin-left: 0;
 }
 
 .panel-dialog-overlay {

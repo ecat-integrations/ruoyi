@@ -87,10 +87,17 @@
       <button
         type="button"
         class="orchestration-tab"
-        :class="{ open: orchestrationOpen }"
-        :title="orchestrationOpen ? '收起设备控制编排' : '展开设备控制编排'"
+        :class="{ open: orchestrationOpen, 'is-running': orchestrationRunning }"
+        :title="orchestrationTabTitle"
         @click="toggleOrchestration"
       >
+        <el-icon
+          v-if="orchestrationRunning"
+          class="orchestration-tab__running"
+          :size="14"
+        >
+          <Loading />
+        </el-icon>
         <span class="orchestration-tab__text">编排</span>
       </button>
 
@@ -99,8 +106,8 @@
           <span>设备控制任务编排</span>
         </div>
         <OrchestrationModal
-          ref="orchestrationPanelRef"
           :device-data="deviceData"
+          @running-change="handleOrchestrationRunningChange"
           @close="closeOrchestration"
         />
       </aside>
@@ -166,6 +173,7 @@
 
 <script setup>
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
+import { Loading } from '@element-plus/icons-vue'
 import DeviceCard from './DeviceCard.vue'
 import EmptyState from './EmptyState.vue'
 import ManualTagDialog from './ManualTagDialog.vue'
@@ -196,7 +204,7 @@ const orderedDevices = ref(applyCachedOrder(props.deviceData || []))
 const deviceKind = ref('physical')
 const donghuanOpen = ref(false)
 const orchestrationOpen = ref(false)
-const orchestrationPanelRef = ref(null)
+const orchestrationRunning = ref(false)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
 const MAIN_PEEK_GAP = 20
@@ -241,8 +249,7 @@ function persistView() {
 
 function toggleDonghuan() {
   if (!donghuanOpen.value) {
-    // 与编排互斥：展开动环前先尝试收起编排
-    if (orchestrationOpen.value && !tryCloseOrchestration()) return
+    // 与编排互斥：展开动环前收起编排（任务执行中允许收起，后台继续执行）
     orchestrationOpen.value = false
   }
   donghuanOpen.value = !donghuanOpen.value
@@ -255,17 +262,8 @@ function closeDonghuan() {
   persistView()
 }
 
-function tryCloseOrchestration() {
-  const panel = orchestrationPanelRef.value
-  if (panel && typeof panel.tryClose === 'function') {
-    return panel.tryClose()
-  }
-  return true
-}
-
 function toggleOrchestration() {
   if (orchestrationOpen.value) {
-    if (!tryCloseOrchestration()) return
     orchestrationOpen.value = false
     return
   }
@@ -275,9 +273,17 @@ function toggleOrchestration() {
 }
 
 function closeOrchestration() {
-  if (!tryCloseOrchestration()) return
   orchestrationOpen.value = false
 }
+
+function handleOrchestrationRunningChange(running) {
+  orchestrationRunning.value = !!running
+}
+
+const orchestrationTabTitle = computed(() => {
+  const action = orchestrationOpen.value ? '收起设备控制编排' : '展开设备控制编排'
+  return orchestrationRunning.value ? `${action}（任务执行中）` : action
+})
 
 function closeActiveSideDrawer() {
   if (orchestrationOpen.value) {
@@ -652,6 +658,11 @@ function handleManualTagSuccess(data) {
 .orchestration-tab {
   width: 26px;
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin: 4px 0 0;
   margin-right: -1px;
   align-self: flex-start;
@@ -670,6 +681,22 @@ function handleManualTagSuccess(data) {
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
   position: relative;
   z-index: 2;
+}
+
+.orchestration-tab__running {
+  animation: orchestration-tab-spin 1.2s linear infinite;
+}
+
+@keyframes orchestration-tab-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orchestration-tab__running {
+    animation: none;
+  }
 }
 
 .orchestration-tab__text {
@@ -697,6 +724,36 @@ function handleManualTagSuccess(data) {
     180deg,
     rgba(64, 158, 255, 0.46) 0%,
     rgba(64, 158, 255, 0.2) 100%
+  );
+}
+
+.orchestration-tab.is-running {
+  color: #67c23a;
+  border-color: rgba(103, 194, 58, 0.62);
+  background: linear-gradient(
+    180deg,
+    rgba(103, 194, 58, 0.34) 0%,
+    rgba(103, 194, 58, 0.14) 100%
+  );
+}
+
+.orchestration-tab.is-running:hover {
+  color: #529b2e;
+  border-color: rgba(82, 155, 46, 0.72);
+  background: linear-gradient(
+    180deg,
+    rgba(103, 194, 58, 0.44) 0%,
+    rgba(103, 194, 58, 0.18) 100%
+  );
+}
+
+.orchestration-tab.is-running.open {
+  color: #529b2e;
+  border-color: rgba(82, 155, 46, 0.72);
+  background: linear-gradient(
+    180deg,
+    rgba(103, 194, 58, 0.48) 0%,
+    rgba(103, 194, 58, 0.22) 100%
   );
 }
 
