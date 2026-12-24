@@ -3,7 +3,7 @@ const art = {
   fallback: '<rect class="mi-body" x="10" y="10" width="28" height="28" rx="7"/><path class="mi-line" d="M16 18h16M16 24h16M16 30h10"/>',
   dashboard: '<path class="mi-body" d="M7 34a17 17 0 0 1 34 0v4H7z"/><path class="mi-cut" d="M12 33a12 12 0 0 1 24 0"/><path class="mi-line" d="m24 31 8-10"/><circle class="mi-accent" cx="24" cy="31" r="3"/><path class="mi-line" d="M9 39h30"/>',
   airdevice: '<rect class="mi-body" x="8" y="15" width="32" height="24" rx="5"/><path class="mi-cut" d="M13 20h11v6H13z"/><circle class="mi-accent" cx="32" cy="29" r="5"/><path class="mi-line" d="M15 32h11M15 36h8M17 11c2-2 4-3 7-3M19 14c1-1 3-2 5-2"/>',
-  airstation: '<path class="mi-body" d="m5 21 19-15 19 15v20H5z"/><path class="mi-cut" d="M11 23h26v14H11z"/><path class="mi-line" d="M17 37V26h8v11M30 28h4v5h-4zM5 22h38"/><circle class="mi-accent" cx="34" cy="17" r="3"/>',
+  airstation: '<path class="mi-body" d="M9 23h30v17H9z"/><path class="mi-cut" d="M28 40V27h8v13z"/><path class="mi-line" d="M33 33v2M6 42h36"/><path class="mi-body" d="M6 20h36v4H6z"/><path class="mi-line" style="stroke-width:1.35" d="M8 20v-6h32v6M8 17h32M15 14v6m9-6v6m9-6v6"/><path class="mi-line" d="M13 14V6M33 14V7h3"/><path class="mi-accent" d="M10 5h6v4h-6z"/>',
   alarm: '<path class="mi-body" d="M24 7c-7 0-11 5-11 12v8l-5 7h32l-5-7v-8c0-7-4-12-11-12"/><path class="mi-line" d="M20 39a4 4 0 0 0 8 0"/><path class="mi-accent" d="M24 3v5M7 14l4 2M41 14l-4 2"/>',
   compare: '<path class="mi-line" d="M8 39h33"/><rect class="mi-body" x="11" y="26" width="7" height="13" rx="2"/><rect class="mi-accent" x="21" y="17" width="7" height="22" rx="2"/><rect class="mi-body" x="31" y="10" width="7" height="29" rx="2"/><path class="mi-line" d="m11 20 9-6 7 2 11-9"/>',
   query: '<circle class="mi-body" cx="21" cy="21" r="13"/><path class="mi-line" d="m30 30 11 11M13 25h4l3-8 4 12 3-6h4"/><circle class="mi-accent" cx="21" cy="21" r="3"/>',
@@ -12,6 +12,7 @@ const art = {
   trend: '<path class="mi-line" d="M7 39h35M10 35l10-11 7 5 13-17"/><path class="mi-body" d="M10 35V28l10-11 7 5 13-16v29z" opacity=".48"/><path class="mi-accent" d="m34 6 8-1-1 8z"/><circle class="mi-cut" cx="20" cy="24" r="2.5"/><circle class="mi-cut" cx="27" cy="29" r="2.5"/>',
   device: '<rect class="mi-body" x="12" y="12" width="24" height="24" rx="5"/><rect class="mi-cut" x="18" y="18" width="12" height="12" rx="3"/><circle class="mi-accent" cx="24" cy="24" r="3"/><path class="mi-line" d="M18 7v5M30 7v5M18 36v5M30 36v5M7 18h5M7 30h5M36 18h5M36 30h5"/>',
   diagram: '<circle class="mi-body" cx="24" cy="10" r="5"/><circle class="mi-accent" cx="11" cy="35" r="5"/><circle class="mi-body" cx="37" cy="35" r="5"/><path class="mi-line" d="m21 15-8 15m14-15 8 15M16 35h16"/><path class="mi-cut" d="M22 8h4v4h-4z"/>',
+  maintenanceConfig: '<path class="mi-body" d="M29 6a10 10 0 0 0-9 14L8 32a5 5 0 0 0 7 7l12-12A10 10 0 0 0 41 15l-7 7-6-2-2-6 7-7z"/><circle class="mi-cut" cx="12" cy="35" r="2"/><path class="mi-line" d="M29 34h13M29 40h13"/><circle class="mi-accent" cx="34" cy="34" r="2.5"/><circle class="mi-accent" cx="39" cy="40" r="2.5"/>',
   maintain: '<rect class="mi-body" x="8" y="13" width="32" height="27" rx="5"/><path class="mi-line" d="M8 21h32M16 9v8M32 9v8"/><path class="mi-accent" d="m16 30 5 5 11-11-3-3-8 8-2-2z"/>',
   material: '<path class="mi-body" d="m24 5 19 10v19L24 44 5 34V15z"/><path class="mi-line" d="m5 15 19 11 19-11M24 26v18"/><path class="mi-accent" d="m24 10 9 5-9 5-9-5z"/>',
   materialStock: '<path class="mi-body" d="M5 14 17 8l12 6-12 6zM19 26l12-6 12 6-12 6zM5 32l12-6 12 6-12 6z"/><path class="mi-line" d="M5 14v13l12 6m0-19v13m14-7v13l12-7V26M5 32v4l12 7 12-7"/><circle class="mi-accent" cx="36" cy="13" r="5"/>',
@@ -76,7 +77,7 @@ const art = {
 export const MENU_ICONS = Object.fromEntries(Object.entries(art).map(([key, g]) => [key, { g }]))
 
 export const ICON_TONES = {
-  dashboard: 'teal', airdevice: 'blue', airstation: 'teal', device: 'blue', diagram: 'violet', maintain: 'orange',
+  maintenanceConfig: 'orange', dashboard: 'teal', airdevice: 'blue', airstation: 'teal', device: 'blue', diagram: 'violet', maintain: 'orange',
   patrol: 'cyan', access: 'blue', rawData: 'blue', history: 'violet', trend: 'orange', query: 'cyan', compare: 'orange',
   materialStock: 'amber', materialInfo: 'blue', handTag: 'coral', cloudCommand: 'cyan', globalControl: 'teal',
   alarm: 'red', qc: 'green', protocol: 'violet', sysmonitor: 'cyan', server: 'blue', druid: 'violet', backup: 'blue',
@@ -101,6 +102,7 @@ export const ICON_ALIASES = {
 }
 
 export const TITLE_ALIASES = {
+  维护设置: 'maintenanceConfig',
   系统监控: 'sysmonitor',
   原始数据: 'rawData',
   历史数据: 'history',

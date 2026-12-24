@@ -30,11 +30,11 @@
         <tags-view v-if="needTagsView" />
       </div>
       <button
-        v-if="fullscreenTopAutohide"
+        v-if="fullscreenTopAutohide || (navLayout === 'side' && !headerRevealed)"
         ref="headerToggleRef"
         type="button"
         class="header-reveal-toggle"
-        :class="{ 'is-revealed': headerRevealed, 'is-idle': !fullscreenPromptVisible }"
+        :class="{ 'is-revealed': headerRevealed, 'is-idle': fullscreenTopAutohide && !fullscreenPromptVisible, 'is-side-prompt': navLayout === 'side', 'is-side-hidden': navLayout === 'side' && !sidePromptVisible && !touchMode }"
         :style="{ '--reveal-handle-top': headerRevealed ? 'var(--header-h, 136px)' : '0px' }"
         :aria-label="headerActionLabel"
         :aria-expanded="headerRevealed"
@@ -79,7 +79,7 @@ const device = computed(() => useAppStore().device);
 const needTagsView = computed(() => settingsStore.tagsView);
 const fixedHeader = computed(() => settingsStore.fixedHeader);
 
-const navbarHeight = computed(() => (navLayout.value === 'side' ? '52px' : '84px'));
+const navbarHeight = computed(() => (navLayout.value === 'side' ? '52px' : '66px'));
 
 const classObj = computed(() => ({
   mobile: device.value === 'mobile',
@@ -104,8 +104,11 @@ const headerRevealed = ref(false);
 const touchMode = ref(false);
 const keyboardMode = ref(false);
 const fullscreenPromptVisible = ref(true);
+const sidePromptVisible = ref(false);
 const headerToggleRef = ref(null);
 let headerHideTimer;
+const MANUAL_REVEAL_HOLD_MS = 5000;
+let headerKeepOpenUntil = 0;
 let promptHideTimer;
 let lastPromptActivityAt = 0;
 let topEdgeTouchStart = null;
@@ -137,6 +140,8 @@ function resetFullscreenPromptTimer() {
 
 function handleFullscreenActivity(event) {
   if (!fullscreenTopAutohide.value) return;
+  // 数据区的活动不改变提示的透明度。
+  if (event?.type !== 'keydown' && !event?.target?.closest?.('.header-reveal-toggle')) return;
   const continuous = ['pointermove', 'touchmove', 'scroll', 'wheel'].includes(event?.type);
   const now = Date.now();
   if (continuous && now - lastPromptActivityAt < 350 && fullscreenPromptVisible.value) return;
@@ -146,15 +151,28 @@ function handleFullscreenActivity(event) {
 
 function scheduleHeaderHide(delay = 320) {
   clearHeaderHideTimer();
-  if (touchMode.value || !autoHideHeader.value) return;
+  if (!autoHideHeader.value) return;
   headerHideTimer = window.setTimeout(() => {
     if (!keyboardMode.value || !headerRef.value?.contains(document.activeElement)) {
       headerRevealed.value = false;
     }
-  }, delay);
+  }, Math.max(delay, headerKeepOpenUntil - Date.now()));
+}
+
+// 主动展开后留出操作时间，鼠标移出也不能提前收起。
+function revealHeaderWithHold() {
+  headerKeepOpenUntil = Date.now() + MANUAL_REVEAL_HOLD_MS;
+  headerRevealed.value = true;
+  scheduleHeaderHide(MANUAL_REVEAL_HOLD_MS);
 }
 
 function handlePointerDown(event) {
+  if (autoHideHeader.value && headerRevealed.value && headerRef.value?.contains(event.target)) {
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+      headerKeepOpenUntil = Date.now() + MANUAL_REVEAL_HOLD_MS;
+      scheduleHeaderHide(MANUAL_REVEAL_HOLD_MS);
+    }
+  }
   keyboardMode.value = false;
   touchMode.value = event.pointerType === 'touch' ||
     (event.pointerType === 'pen' && window.matchMedia('(pointer: coarse)').matches);
@@ -163,9 +181,10 @@ function handlePointerDown(event) {
     fullscreenTopAutohide.value &&
     event.pointerType === 'touch' &&
     event.clientY <= 44 &&
-    !event.target?.closest?.('.header-reveal-toggle')
+    !event.target?.closest?.('.header-reveal-toggle') &&
+    !headerRevealed.value
   ) {
-    headerRevealed.value = true;
+    revealHeaderWithHold();
   }
 }
 
@@ -192,7 +211,7 @@ function handleTouchMove(event) {
   const deltaX = Math.abs(touch.clientX - topEdgeTouchStart.x);
   if (deltaY >= 52 && deltaY > deltaX * 1.25) {
     topEdgeTouchStart = null;
-    headerRevealed.value = true;
+    revealHeaderWithHold();
   }
 }
 
@@ -206,13 +225,17 @@ function handlePromptFocus(event) {
 
 function handlePointerMove(event) {
   if (!autoHideHeader.value || event.pointerType === 'touch') return;
+  if (navLayout.value === 'side') {
+    sidePromptVisible.value = !headerRevealed.value &&
+      (event.clientY <= 48 || !!event.target?.closest?.('.header-reveal-toggle'));
+  }
   handleFullscreenActivity(event);
   if (event.pointerType === 'mouse') {
     touchMode.value = false;
     keyboardMode.value = false;
   }
   if (event.target?.closest?.('.header-reveal-toggle')) return;
-  if (autoHideHeader.value && event.clientY <= REVEAL_EDGE) {
+  if (fullscreenTopAutohide.value && !headerRevealed.value && event.clientY <= REVEAL_EDGE) {
     clearHeaderHideTimer();
     headerRevealed.value = true;
   }
@@ -231,7 +254,7 @@ function handleHeaderPointerLeave(event) {
 
 function handleHeaderFocusIn() {
   if (autoHideHeader.value) {
-    clearHeaderHideTimer();
+    if (keyboardMode.value) clearHeaderHideTimer();
     headerRevealed.value = true;
   }
 }
@@ -242,7 +265,10 @@ function handleHeaderFocusOut(event) {
 }
 
 function handleRevealPointerEnter(event) {
-  if (event.pointerType !== 'touch') clearHeaderHideTimer();
+  if (event.pointerType !== 'touch') {
+    clearHeaderHideTimer();
+    handleFullscreenActivity(event);
+  }
 }
 
 function handleRevealPointerLeave(event) {
@@ -250,8 +276,14 @@ function handleRevealPointerLeave(event) {
 }
 
 function toggleHeader(event) {
+  sidePromptVisible.value = false;
   clearHeaderHideTimer();
   headerRevealed.value = !headerRevealed.value;
+  if (headerRevealed.value) {
+    revealHeaderWithHold();
+  } else {
+    headerKeepOpenUntil = 0;
+  }
   handleFullscreenActivity(event);
   if (headerRevealed.value && event.detail === 0) {
     nextTick(() => {
@@ -262,11 +294,11 @@ function toggleHeader(event) {
 }
 
 function revealHeaderFromGesture() {
-  clearHeaderHideTimer();
-  headerRevealed.value = true;
+  revealHeaderWithHold();
 }
 
 function collapseHeader() {
+  headerKeepOpenUntil = 0;
   clearHeaderHideTimer();
   headerRevealed.value = false;
 }
@@ -346,6 +378,7 @@ watch(headerRevealed, (revealed) => {
 })
 
 watch(navLayout, () => {
+  sidePromptVisible.value = false;
   clearHeaderHideTimer();
   headerRevealed.value = false;
   measureShell();
@@ -425,7 +458,19 @@ watch(navLayout, () => {
 
     &:hover { box-shadow: 0 8px 22px rgba(13, 35, 62, 0.26); }
 
-    &.is-idle {
+    &.is-idle, &.is-side-prompt {
+      opacity: 0.38;
+    }
+
+    &:hover, &:focus-visible, &.is-revealed {
+      opacity: 1;
+    }
+
+    &.is-side-prompt:hover {
+      opacity: 0.65;
+    }
+
+    &.is-side-hidden:not(:focus-visible) {
       opacity: 0;
       pointer-events: none;
     }

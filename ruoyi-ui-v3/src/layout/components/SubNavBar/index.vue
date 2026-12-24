@@ -49,9 +49,10 @@ function go(child) {
 .sub-nav {
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 52px;
-  padding: 0 22px;
+  box-sizing: border-box;
+  gap: 6px;
+  height: 44px;
+  padding: 0 18px;
   background: var(--el-bg-color, #fff);
   border-bottom: 1px solid var(--el-border-color-light, #dbe3ee);
   box-shadow: 0 2px 8px rgba(23, 47, 71, 0.035);
@@ -73,7 +74,7 @@ function go(child) {
   font-weight: 650;
 }
 
-.sub-nav__context-icon { width: 30px; height: 30px; flex: none; }
+.sub-nav__context-icon { width: 26px; height: 26px; flex: none; }
 
 .sub-nav__chevron {
   width: 13px;
@@ -95,10 +96,10 @@ function go(child) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   flex: none;
-  height: 40px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 11px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -122,11 +123,16 @@ function go(child) {
 }
 
 .sub-nav__item-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   flex: none;
   transition: transform 0.16s ease;
 }
 
 .sub-nav__chip:hover .sub-nav__item-icon { transform: translateY(-1px); }
+@media (pointer: coarse) {
+  .sub-nav { height: 52px; }
+  .sub-nav__chip { height: 44px; }
+}
+
 </style>

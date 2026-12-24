@@ -15,24 +15,11 @@
         <div class="navbar__workspace" aria-label="当前站点">
           <site-name id="site-name" />
         </div>
-        <div class="navbar__tools" aria-label="快捷工具">
-          <el-tooltip content="站内搜索" effect="dark" placement="bottom">
-            <header-search id="header-search" class="right-menu-item" />
-          </el-tooltip>
-          <screenfull id="screenfull" class="right-menu-item" />
-        </div>
+        <!-- 暂时隐藏站内搜索，保留组件供后续启用 -->
+        <el-tooltip v-if="false" content="站内搜索" effect="dark" placement="bottom">
+          <header-search id="header-search" class="right-menu-item" />
+        </el-tooltip>
       </template>
-      <screenfull v-if="appStore.device === 'mobile'" id="screenfull" class="right-menu-item navbar__fullscreen-mobile" />
-      <el-tooltip v-if="navLayout === 'side'" content="收起顶栏" effect="dark" placement="bottom">
-        <button
-          type="button"
-          class="right-menu-item navbar__collapse-button"
-          aria-label="收起顶栏"
-          @click="collapseHeader"
-        >
-          <el-icon aria-hidden="true"><ArrowUp /></el-icon>
-        </button>
-      </el-tooltip>
       <div class="avatar-container">
         <el-dropdown @command="handleCommand" trigger="click">
           <button type="button" class="avatar-wrapper" aria-label="打开用户菜单" aria-haspopup="menu">
@@ -63,10 +50,9 @@
 
 <script setup>
 import { ElMessageBox } from 'element-plus'
-import { ArrowUp, CircleClose, Link, Operation, SwitchButton, User } from '@element-plus/icons-vue'
+import { CircleClose, Link, Operation, SwitchButton, User } from '@element-plus/icons-vue'
 import ModuleNav from './ModuleNav'
 import WindowControls from './WindowControls'
-import Screenfull from '@/components/Screenfull'
 import HeaderSearch from '@/components/HeaderSearch'
 import { appVersionLabel } from '@/utils/appVersion'
 import logo from '@/assets/logo/ecat-logo.png'
@@ -78,8 +64,8 @@ import useSettingsStore from '@/store/modules/settings'
 const appStore = useAppStore()
 const userStore = useUserStore()
 const settingsStore = useSettingsStore()
-
 const navLayout = computed(() => settingsStore.navLayout)
+
 const isFrameless = typeof window !== 'undefined' && !!window.__ecatWindow
 const title = import.meta.env.VITE_APP_TITLE
 

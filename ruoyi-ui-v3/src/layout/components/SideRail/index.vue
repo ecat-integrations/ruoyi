@@ -14,10 +14,14 @@
         type="button"
         class="rail-tile"
         :class="{ 'is-active': menu === activeMenu }"
+        :aria-label="menu.title"
+        :title="menu.title"
         @click="go(menu)"
       >
         <menu-icon class="rail-tile__icon" :icon="menu.icon" :title="menu.title" />
-        <span class="rail-tile__title">{{ menu.title }}</span>
+        <span class="rail-tile__title" :class="{ 'is-long': Array.from(menu.title || '').length > 4 }" aria-hidden="true">
+          <span class="rail-tile__text">{{ menu.title }}</span>
+        </span>
       </button>
     </div>
     <div
@@ -33,7 +37,9 @@
         <menu-icon class="side-rail__panel-icon" :icon="activeMenu.icon" :title="activeMenu.title" />
         <div class="side-rail__panel-title">
           <span class="side-rail__eyebrow">当前模块</span>
-          <strong>{{ activeMenu.title }}</strong>
+          <strong class="side-rail__heading" :class="{ 'is-long': Array.from(activeMenu.title || '').length > 4 }" :title="activeMenu.title">
+            <span class="rail-tile__text">{{ activeMenu.title }}</span>
+          </strong>
         </div>
       </div>
       <button
@@ -42,10 +48,14 @@
         type="button"
         class="side-rail__item"
         :class="{ 'is-active': child.path === activeChild }"
+        :aria-label="child.title"
+        :title="child.title"
         @click="go(child)"
       >
         <menu-icon v-if="child.icon && child.icon !== '#'" class="side-rail__icon" :icon="child.icon" :title="child.title" />
-        <span class="side-rail__label">{{ child.title }}</span>
+        <span class="side-rail__label" :class="{ 'is-long': Array.from(child.title || '').length > 4 }" aria-hidden="true">
+          <span class="rail-tile__text">{{ child.title }}</span>
+        </span>
       </button>
     </div>
   </div>
@@ -119,7 +129,8 @@ function go(entry) {
 }
 
 .side-rail__icons {
-  width: 92px;
+  width: 68px;
+  flex: none;
   padding: 10px 0;
   display: flex;
   flex-direction: column;
@@ -144,11 +155,12 @@ function go(entry) {
   justify-content: center;
   gap: 5px;
   flex: none;
-  width: 80px;
+  width: 60px;
   height: 72px;
   padding: 0;
   border: 0;
-  border-radius: 15px;
+  position: relative;
+  border-radius: 8px;
   background: transparent;
   color: var(--nav-fg);
   font-size: 11px;
@@ -163,30 +175,84 @@ function go(entry) {
   }
 
   &.is-active {
-    background: var(--nav-active-bg);
-    color: var(--nav-active-fg);
-    box-shadow: 0 6px 16px rgba(8, 20, 40, 0.25);
+    color: var(--nav-selection-fg);
+    background: var(--nav-selection-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nav-selection-line) 55%, transparent);
+    font-weight: 700;
 
-    :deep(svg) {
-      filter: none;
+    &::after {
+      content: '';
+      position: absolute;
+      left: 1px;
+      top: 50%;
+      width: 3px;
+      height: 28px;
+      border-radius: 3px;
+      background: var(--nav-selection-line);
+      transform: translateY(-50%);
+      pointer-events: none;
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--nav-selection-line);
+    outline-offset: -3px;
   }
 }
 
 .rail-tile__icon {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   transition: transform 0.16s ease;
+}
+
+.rail-tile__title {
+  display: block;
+  width: 4em;
+  overflow: hidden;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rail-tile__title.is-long { text-align: left; }
+
+.rail-tile__text {
+  display: inline-block;
+  vertical-align: top;
+}
+
+.rail-tile__title.is-long .rail-tile__text {
+  animation: rail-title-scroll 7s ease-in-out infinite;
+}
+
+@keyframes rail-title-scroll {
+  0%, 16%, 100% { transform: translateX(0); }
+  46%, 62% { transform: translateX(min(0px, calc(4em - 100%))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-tile__title.is-long .rail-tile__text {
+    animation: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rail-tile__title.is-long { white-space: normal; }
+  .rail-tile { height: auto; min-height: 72px; padding: 5px 0; }
 }
 
 .rail-tile:hover .rail-tile__icon {
   transform: scale(1.05);
 }
 
-// 二级菜单：竖条按钮（图标在上、文字竖排），面板只需 52px 宽，把横向空间让给数据区
+// 二级菜单固定宽度，长名称在四字窗口内往返展示。
 .side-rail__panel {
-  width: 208px;
-  padding: 18px 12px;
+  box-sizing: border-box;
+  width: 132px;
+  flex: none;
+  min-width: 0;
+  padding: 18px 6px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -204,14 +270,14 @@ function go(entry) {
 .side-rail__panel-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px 14px;
+  gap: 6px;
+  padding: 0 3px 12px;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--el-border-color-lighter, #edf1f5);
   color: var(--el-text-color-primary, #1f2937);
 }
 
-.side-rail__panel-icon { width: 34px; height: 34px; flex: none; }
+.side-rail__panel-icon { width: 28px; height: 28px; flex: none; }
 
 .side-rail__panel-title { min-width: 0; }
 
@@ -221,7 +287,7 @@ function go(entry) {
   margin-top: 3px;
   font-size: 15px;
   font-weight: 700;
-  text-overflow: ellipsis;
+  width: 4em;
   white-space: nowrap;
 }
 
@@ -235,11 +301,12 @@ function go(entry) {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 11px;
+  gap: 6px;
+  box-sizing: border-box;
   flex: none;
   width: 100%;
   min-height: 44px;
-  padding: 7px 10px;
+  padding: 6px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -251,7 +318,6 @@ function go(entry) {
 
   &:hover {
     background: var(--el-fill-color-light, #f1f5f9);
-    transform: translateX(2px);
   }
 
   &.is-active {
@@ -262,19 +328,37 @@ function go(entry) {
 }
 
 .side-rail__icon {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex: none;
 }
 
 .side-rail__label {
+  display: block;
+  width: 4em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 13px;
   line-height: 1.4;
 }
 
+.side-rail__label.is-long .rail-tile__text,
+.side-rail__heading.is-long .rail-tile__text {
+  animation: rail-title-scroll 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-rail__label.is-long,
+  .side-rail__heading.is-long { white-space: normal; overflow-wrap: anywhere; }
+
+  .side-rail__label.is-long .rail-tile__text,
+  .side-rail__heading.is-long .rail-tile__text { animation: none; }
+}
+
 @media (max-width: 760px) {
-  .side-rail__icons { width: 76px; }
-  .rail-tile { width: 68px; }
-  .side-rail__panel { width: 174px; padding: 14px 8px; }
+  .side-rail__icons { width: 60px; }
+  .rail-tile { width: 54px; }
+  .side-rail__panel { width: 132px; padding: 14px 6px; }
 }
 </style>

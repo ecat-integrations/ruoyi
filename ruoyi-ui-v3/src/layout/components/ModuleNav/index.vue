@@ -144,13 +144,14 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   flex: none;
   min-width: 80px;
-  height: 76px;
-  padding: 4px 10px;
+  height: 60px;
+  padding: 2px 10px;
   border: 0;
-  border-radius: 13px;
+  position: relative;
+  border-radius: 8px;
   background: transparent;
   color: var(--nav-fg);
   font-size: 12px;
@@ -166,13 +167,28 @@ onBeforeUnmount(() => {
   }
 
   &.is-active {
-    color: var(--nav-active-fg);
-    background: var(--nav-active-bg);
-    box-shadow: inset 0 -2px 0 var(--nav-icon-active), 0 4px 12px rgba(8, 20, 40, 0.1);
+    color: var(--nav-selection-fg);
+    background: var(--nav-selection-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nav-selection-line) 55%, transparent);
+    font-weight: 700;
 
-    :deep(svg) {
-      filter: none;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      left: 50%;
+      width: 28px;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--nav-selection-line);
+      transform: translateX(-50%);
+      pointer-events: none;
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--nav-selection-line);
+    outline-offset: -3px;
   }
 
   &.is-overflow {
@@ -188,8 +204,8 @@ onBeforeUnmount(() => {
 
 .module-tile__art {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   place-items: center;
   transition: transform 0.18s ease;
 }
@@ -199,7 +215,7 @@ onBeforeUnmount(() => {
 }
 
 .module-tile.is-active .module-tile__art {
-  filter: drop-shadow(0 3px 4px rgba(14, 91, 86, 0.16));
+  filter: none;
 }
 
 .module-tile__grid {
@@ -325,8 +341,8 @@ onBeforeUnmount(() => {
   }
 
   .module-tile__art {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
 }
 </style>

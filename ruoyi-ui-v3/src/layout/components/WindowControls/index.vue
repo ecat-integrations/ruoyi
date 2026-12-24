@@ -1,5 +1,7 @@
 ﻿<template>
-  <div v-if="available" class="window-controls">
+  <div v-if="available || fullscreenSupported" class="window-controls">
+    <screenfull v-if="fullscreenSupported" class="window-controls__fullscreen" />
+    <template v-if="available">
     <button type="button" class="window-controls__btn" title="最小化" aria-label="最小化窗口" @click="api.minimize()">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         <path d="M3 8h10" />
@@ -31,14 +33,19 @@
         <path d="m4 4 8 8M12 4l-8 8" />
       </svg>
     </button>
+    </template>
   </div>
 </template>
 
 <script setup>
 /**
  * 无边框 Electron 窗口的窗口控制按钮。
- * 仅在 Electron 外壳（preload 暴露 window.__ecatWindow）里渲染，浏览器访问时整体不显示。
+ * 浏览器仅显示页面全屏按钮，桌面端额外显示原生窗口控制。
  */
+import { useFullscreen } from '@vueuse/core'
+import Screenfull from '@/components/Screenfull'
+
+const { isSupported: fullscreenSupported } = useFullscreen()
 const api = typeof window !== 'undefined' ? window.__ecatWindow : null
 const available = !!api
 const maximized = ref(available ? api.isMaximized() : false)
@@ -67,6 +74,22 @@ onMounted(() => {
   -webkit-app-region: no-drag;
 }
 
+.window-controls__fullscreen {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+
+  &:hover { background: var(--nav-hover, rgba(0, 0, 0, 0.06)); }
+
+  :deep(.screenfull-button) {
+    min-width: 0;
+    min-height: 0;
+    border-radius: 9px;
+  }
+}
+
 .window-controls__btn {
   display: grid;
   place-items: center;
@@ -88,6 +111,14 @@ onMounted(() => {
 .window-controls__btn--close:hover {
   background: #e5484d;
   color: #fff;
+}
+
+@media (pointer: coarse) {
+  .window-controls__btn, .window-controls__fullscreen {
+    width: 44px;
+    height: 44px;
+  }
+  .window-controls { height: 50px; }
 }
 
 .window-controls__btn:focus-visible {
